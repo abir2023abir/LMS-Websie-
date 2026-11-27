@@ -1,12 +1,24 @@
 import fs from 'fs';
 import { dataPath } from '@/lib/data-dir';
 import { kvGet, kvSet } from '@/lib/kv-store';
+import { BOOKKEEPING_TIMES } from '@/lib/bookkeeping/shared';
 
 // Course questions and consultation requests. Stored with kv-store so they survive
 // Vercel restarts; the old local desk-messages.json is read once as a fallback.
 const legacyFile = dataPath('desk-messages.json');
 const KEY = 'desk-messages';
 const CONSULTATION_TIMES = ['9:15 am', '9:30 am', '9:45 am', '10:00 am', '10:15 am', '10:30 am', '1:00 pm', '1:30 pm', '2:00 pm', '3:00 pm', '4:00 pm'];
+
+// General consultations last 15 minutes, bookkeeping consultations 30.
+export type MeetingLength = 15 | 30;
+const SLOTS: Record<MeetingLength, string[]> = { 15: CONSULTATION_TIMES, 30: BOOKKEEPING_TIMES };
+
+/** "1:30 pm" as minutes after midnight, or null. */
+function startMinute(slot: string) {
+  const match = slot.match(/^(\d{1,2}):(\d{2}) (am|pm)$/);
+  if (!match) return null;
+  return ((Number(match[1]) % 12) + (match[3] === 'pm' ? 12 : 0)) * 60 + Number(match[2]);
+}
 
 export type DeskKind = 'student' | 'service';
 
@@ -40,6 +52,8 @@ export type DeskThread = {
   billing: string;
   appointmentDate: string;
   appointmentTime: string;
+  /** Minutes the meeting takes; 0 when there is no meeting. */
+  duration: number;
   company: string;
   monthlyRevenue: string;
 };
@@ -68,6 +82,8 @@ function asThread(item: Partial<DeskThread>): DeskThread {
     billing: String(item.billing || ''),
     appointmentDate: String(item.appointmentDate || ''),
     appointmentTime: String(item.appointmentTime || ''),
+    // Meetings saved before lengths were recorded were 15 minutes.
+    duration: item.appointmentTime ? Number(item.duration) || 15 : 0,
     company: String(item.company || ''),
     monthlyRevenue: String(item.monthlyRevenue || ''),
   };
@@ -95,8 +111,16 @@ export async function listDeskThreads() {
   return (await read()).sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1));
 }
 
-export async function bookedTimesOn(date: string) {
-  return (await read()).filter((item) => item.kind === 'service' && item.appointmentDate === date).map((item) => item.appointmentTime);
+/** Start times of this meeting length that would overlap a meeting already requested that day. */
+export async function bookedTimesOn(date: string, length: MeetingLength = 15) {
+  const booked = (await read()).filter((item) => item.kind === 'service' && item.appointmentDate === date && item.appointmentTime);
+  return SLOTS[length].filter((slot) => {
+    const start = startMinute(slot)!;
+    return booked.some((item) => {
+      const other = startMinute(item.appointmentTime);
+      return other === null ? item.appointmentTime === slot : start < other + item.duration && other < start + length;
+    });
+  });
 }
 
 export async function getDeskThread(id: string) {
@@ -132,6 +156,7 @@ export async function openDeskThread(input: {
   billing?: string;
   appointmentDate?: string;
   appointmentTime?: string;
+  duration?: number;
   company?: string;
   monthlyRevenue?: string;
 }) {
@@ -140,13 +165,15 @@ export async function openDeskThread(input: {
   const text = input.text.trim();
   if (!name || !email || !text) throw new Error('Name, email, and a message are required.');
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Error('Enter a valid email.');
-  if (input.kind === 'service' && (!input.phone?.trim() || !input.topic?.trim() || !input.appointmentDate || !input.appointmentTime)) {
-    throw new Error('Choose a time, tell us what you need, and provide a phone number.');
+  const length: MeetingLength = input.duration === 30 ? 30 : 15;
+  // The bookkeeping consultation form asks for a phone number only when the meeting is a phone call.
+  if (input.kind === 'service' && ((length === 15 && !input.phone?.trim()) || !input.topic?.trim() || !input.appointmentDate || !input.appointmentTime)) {
+    throw new Error(length === 30 ? 'Choose a meeting date and time.' : 'Choose a time, tell us what you need, and provide a phone number.');
   }
   if (input.kind === 'service') {
     const date = String(input.appointmentDate);
     const parsedDate = new Date(`${date}T00:00:00Z`);
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || Number.isNaN(parsedDate.getTime()) || parsedDate.toISOString().slice(0, 10) !== date || !CONSULTATION_TIMES.includes(String(input.appointmentTime))) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || Number.isNaN(parsedDate.getTime()) || parsedDate.toISOString().slice(0, 10) !== date || !SLOTS[length].includes(String(input.appointmentTime))) {
       throw new Error('Choose one of the available dates and times.');
     }
     const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Dhaka' }).format(new Date());
@@ -162,7 +189,7 @@ export async function openDeskThread(input: {
       }
     }
   }
-  if (input.kind === 'service' && (await bookedTimesOn(input.appointmentDate!)).includes(input.appointmentTime!)) {
+  if (input.kind === 'service' && (await bookedTimesOn(input.appointmentDate!, length)).includes(input.appointmentTime!)) {
     throw new Error('That time was just requested. Please choose another available time.');
   }
   const now = new Date().toISOString();
@@ -189,6 +216,7 @@ export async function openDeskThread(input: {
     billing: String(input.billing || '').trim(),
     appointmentDate: String(input.appointmentDate || '').trim(),
     appointmentTime: String(input.appointmentTime || '').trim(),
+    duration: input.kind === 'service' ? length : 0,
     company: String(input.company || '').trim(),
     monthlyRevenue: String(input.monthlyRevenue || '').trim(),
   };

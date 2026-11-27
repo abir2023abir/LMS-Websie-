@@ -46,7 +46,7 @@ const allSections = groups.flatMap((group) => group.sections);
 // are edited from there instead of from this list.
 const ownTabSections: Record<'program' | 'bookkeeping' | 'blog', Section> = {
   program: { id: 'orientation', name: 'Program', icon: CalendarDays, description: 'Orientation sessions and workshops. Shown only when one is scheduled.', preview: '/' },
-  bookkeeping: { id: 'bookkeeping', name: 'Bookkeeping', icon: BarChart3, description: 'Bookkeeping service page: plans, prices and features.', preview: '/bookkeeping' },
+  bookkeeping: { id: 'bookkeeping', name: 'Bookkeeping', icon: BarChart3, description: 'Bookkeeping services, industries, plans, prices and SEO.', preview: '/bookkeeping' },
   blog: { id: 'blog', name: 'Blog', icon: BookOpen, description: 'Articles for "Latest from LMS" on the home page. The two newest are shown.', preview: '/' },
 };
 

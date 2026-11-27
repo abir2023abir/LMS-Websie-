@@ -1,23 +1,25 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { requireAdmin, requireAdminWrite } from '@/lib/admin-guard';
-import { getBookkeepingPageContent, saveBookkeepingPageContent } from '@/lib/bookkeeping-content';
+import { getBookkeepingContent, saveBookkeepingContent } from '@/lib/bookkeeping-content';
 
 export const dynamic = 'force-dynamic';
 
-async function isAdmin() {
-  return (await requireAdmin('Landing Page CMS')) === null;
-}
-
 export async function GET() {
-  if (!(await isAdmin())) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-  return NextResponse.json({ content: getBookkeepingPageContent() });
+  const blocked = await requireAdmin('Landing Page CMS');
+  if (blocked) return blocked;
+  return NextResponse.json({ content: await getBookkeepingContent() });
 }
 
 export async function POST(request: NextRequest) {
   const blocked = await requireAdminWrite('Landing Page CMS');
   if (blocked) return blocked;
   try {
-    const content = saveBookkeepingPageContent(await request.json());
+    const body = await request.json();
+    // A save without the service list would wipe it, so the whole page content is required.
+    if (!body || !Array.isArray(body.services) || !Array.isArray(body.plans)) {
+      return NextResponse.json({ error: 'The page content is incomplete. Reload the page and try again.' }, { status: 400 });
+    }
+    const content = await saveBookkeepingContent(body);
     return NextResponse.json({ success: true, content });
   } catch (error) {
     console.error('Error saving Bookkeeping page content:', error);

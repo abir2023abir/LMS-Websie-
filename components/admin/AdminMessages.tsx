@@ -209,7 +209,7 @@ export default function AdminMessages({
                 <div className="flex items-start gap-2 rounded-xl bg-amber-50 px-3 py-2 text-xs text-slate-800">
                   <CalendarClock className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-600" />
                   <span>
-                    {active.topic && <strong>{active.topic}{active.billing ? ` · ${active.billing} billing` : ''}</strong>}
+                    {active.topic && <strong>{active.topic}{active.billing ? (active.topic.startsWith('bookkeeping:') && !['month', 'year', 'once'].includes(active.billing) ? ` · Plan: ${active.billing}` : ` · ${active.billing} billing`) : ''}</strong>}
                     {appointmentLine(active) && <span> · Preferred time: {appointmentLine(active)}</span>}
                     {(active.company || active.monthlyRevenue) && <span className="text-slate-500"> · {[active.company, active.monthlyRevenue && `Revenue ${active.monthlyRevenue}`].filter(Boolean).join(' · ')}</span>}
                   </span>

@@ -17,7 +17,8 @@ export async function GET(request: Request) {
   if (url.searchParams.get('availability') === '1') {
     const date = url.searchParams.get('date') || '';
     if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return NextResponse.json({ success: false, message: 'Invalid date.' }, { status: 400 });
-    return NextResponse.json({ success: true, bookedTimes: await bookedTimesOn(date) });
+    const length = url.searchParams.get('duration') === '30' ? 30 : 15;
+    return NextResponse.json({ success: true, bookedTimes: await bookedTimesOn(date, length) });
   }
   if (url.searchParams.get('board') === '1') {
     const staff = await staffIdentity();
@@ -88,6 +89,7 @@ export async function POST(request: Request) {
       billing: String(body.billing || ''),
       appointmentDate: String(body.appointmentDate || ''),
       appointmentTime: String(body.appointmentTime || ''),
+      duration: Number(body.duration) || 15,
       company: String(body.company || ''),
       monthlyRevenue: String(body.monthlyRevenue || ''),
     });

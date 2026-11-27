@@ -1,23 +1,34 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import IndustryPage from '@/components/bookkeeping/IndustryPage';
-import { bookkeepingIndustries, getBookkeepingIndustry } from '@/lib/bookkeeping-industries';
+import { getBookkeepingContent } from '@/lib/bookkeeping-content';
+import { activeServices } from '@/lib/bookkeeping-types';
+import { getIndustry } from '@/lib/bookkeeping/industries';
+import { chosenSector } from '@/lib/bookkeeping/shared';
 
-export function generateStaticParams() {
-  return bookkeepingIndustries.map((industry) => ({ slug: industry.slug }));
-}
+export const dynamic = 'force-dynamic';
 
-export function generateMetadata({ params }: { params: { slug: string } }): Metadata {
-  const industry = getBookkeepingIndustry(params.slug);
+type Props = { params: { slug: string }; searchParams?: { service?: string | string[]; sector?: string | string[] } };
+
+export async function generateMetadata({ params, searchParams }: Props): Promise<Metadata> {
+  const industry = getIndustry(params.slug);
   if (!industry) return { title: 'Bookkeeping — Career Bridge.Studio' };
+  const service = activeServices(await getBookkeepingContent()).find((item) => item.slug === searchParams?.service);
+  // "Industry SEO overrides" on a service names the industry in the page title.
+  const title = service?.seo.industryOverrides ? `${service.name} for ${industry.name}` : `${industry.name} Bookkeeping`;
   return {
-    title: `${industry.name} Bookkeeping — Career Bridge.Studio`,
-    description: industry.description,
+    title: `${title} — Career Bridge.Studio`,
+    description: industry.summary,
+    alternates: { canonical: `/bookkeeping/${industry.slug}` },
   };
 }
 
-export default function BookkeepingIndustryPage({ params }: { params: { slug: string } }) {
-  const industry = getBookkeepingIndustry(params.slug);
+export default async function BookkeepingIndustryPage({ params, searchParams }: Props) {
+  const industry = getIndustry(params.slug);
   if (!industry) notFound();
-  return <IndustryPage industry={industry} />;
+  const content = await getBookkeepingContent();
+  // The service chosen with "Read More" travels in the address.
+  const service = activeServices(content).find((item) => item.slug === searchParams?.service);
+  const sector = chosenSector(searchParams?.sector, industry.slug, content.extraIndustries);
+  return <IndustryPage industry={industry} content={content} service={service} sector={sector} />;
 }

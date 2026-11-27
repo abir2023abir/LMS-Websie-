@@ -6,6 +6,11 @@ import { contactInfo, hasContactDetails, socialLinks } from '@/lib/contact';
 import ConsultationBookingForm from '@/components/messages/ConsultationBookingForm';
 import Testimonials from '@/components/landing/Testimonials';
 import { getContactBookingContent } from '@/lib/contact-booking-content';
+import BookkeepingBookingForm from '@/components/bookkeeping/BookkeepingBookingForm';
+import { getBookkeepingContent } from '@/lib/bookkeeping-content';
+import { activeServices } from '@/lib/bookkeeping-types';
+import { getIndustry, industries } from '@/lib/bookkeeping/industries';
+import { chosenSector } from '@/lib/bookkeeping/shared';
 
 export const dynamic = 'force-dynamic';
 
@@ -14,9 +19,13 @@ export const metadata: Metadata = {
   description: 'Get in touch with Career Bridge.Studio or book a consultation with our team.',
 };
 
-export default function ContactPage({ searchParams }: { searchParams?: Record<string, string | string[] | undefined> }) {
+export default async function ContactPage({ searchParams }: { searchParams?: Record<string, string | string[] | undefined> }) {
   const initialService = typeof searchParams?.service === 'string' ? searchParams.service : '';
   const initialBilling = typeof searchParams?.billing === 'string' ? searchParams.billing : '';
+  // Coming from an industry's bookkeeping page: the 30-minute bookkeeping consultation.
+  const industry = typeof searchParams?.industry === 'string' ? getIndustry(searchParams.industry) : undefined;
+  const bookkeeping = industry ? await getBookkeepingContent() : null;
+  const sector = industry && bookkeeping ? chosenSector(searchParams?.sector, industry.slug, bookkeeping.extraIndustries) : undefined;
   return (
     <div className="min-h-screen bg-white text-[#111827] selection:bg-[#FACC15] selection:text-[#111827]">
       <FloatingNavbar />
@@ -138,7 +147,18 @@ export default function ContactPage({ searchParams }: { searchParams?: Record<st
       </section>
       )}
 
-      <ConsultationBookingForm initialService={initialService} initialBilling={initialBilling} content={getContactBookingContent()} />
+      {industry && bookkeeping ? (
+        <BookkeepingBookingForm
+          key={`${industry.slug}-${sector || ''}`}
+          industry={{ slug: industry.slug, name: sector || industry.name, ...industry.consultation }}
+          industries={[...(sector ? [sector] : []), ...industries.map((item) => item.name)]}
+          planNames={[...bookkeeping.plans.map((plan) => plan.name), bookkeeping.hourly.name, 'Custom']}
+          initialPlan={typeof searchParams?.plan === 'string' ? searchParams.plan.slice(0, 120) : ''}
+          serviceName={activeServices(bookkeeping).find((item) => item.slug === initialService)?.name}
+        />
+      ) : (
+        <ConsultationBookingForm initialService={initialService} initialBilling={initialBilling} content={getContactBookingContent()} />
+      )}
 
       {/* Shows once a review is published for the contact page (Landing Page CMS, Reviews). */}
       <Testimonials page="contact" />

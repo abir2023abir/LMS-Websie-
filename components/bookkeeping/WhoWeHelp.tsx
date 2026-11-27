@@ -1,11 +1,11 @@
 import Link from 'next/link';
 import { Briefcase, Home, Palette, Shirt, ShoppingCart, Sparkles, Stethoscope, UtensilsCrossed, Wrench, type LucideIcon } from 'lucide-react';
-import { bookkeepingIndustries } from '@/lib/bookkeeping-industries';
 
 // Client layout, section 04: nine industries in a 3 × 3 grid, in this order.
+// Consultants and freelancers are served by the universal "Other Industries" page.
 const CARDS: { slug: string; label: string; icon: LucideIcon }[] = [
   { slug: 'creative-agencies', label: 'Agencies & Creative', icon: Palette },
-  { slug: 'consultants-freelancers', label: 'Consultants & Freelancers', icon: Briefcase },
+  { slug: 'other-industries', label: 'Consultants & Freelancers', icon: Briefcase },
   { slug: 'real-estate', label: 'Real Estate Services', icon: Home },
   { slug: 'ecommerce', label: 'E-Commerce Online', icon: ShoppingCart },
   { slug: 'restaurants', label: 'Restaurants & Cafés', icon: UtensilsCrossed },
@@ -15,8 +15,15 @@ const CARDS: { slug: string; label: string; icon: LucideIcon }[] = [
   { slug: 'healthcare', label: 'Healthcare', icon: Stethoscope },
 ];
 
+/** Industry pages without a card of their own. */
+const MORE = [
+  { slug: 'law-firms', label: 'Law Firms' },
+  { slug: 'salons', label: 'Salons & Beauty' },
+  { slug: 'coffee-shops', label: 'Coffee Shops' },
+  { slug: 'other-industries', label: 'Other Industries' },
+];
+
 export default function WhoWeHelp() {
-  const known = new Set(bookkeepingIndustries.map((industry) => industry.slug));
   return (
     <section id="industries" className="scroll-mt-28 bg-[#111827] px-4 py-10 text-white sm:px-6 sm:py-20">
       <div className="mx-auto max-w-5xl">
@@ -25,8 +32,8 @@ export default function WhoWeHelp() {
         <p className="mx-auto mt-2 max-w-xl text-center text-[13px] leading-relaxed text-slate-300 sm:mt-3 sm:text-sm">Practical bookkeeping support for different business needs and industries.</p>
         {/* Phones: all nine industries fit one screen, three across. */}
         <ul className="mt-5 grid grid-cols-3 gap-2 sm:mt-10 sm:gap-4">
-          {CARDS.filter((card) => known.has(card.slug)).map(({ slug, label, icon: Icon }) => (
-            <li key={slug}>
+          {CARDS.map(({ slug, label, icon: Icon }) => (
+            <li key={label}>
               {/* Each card opens the industry's own bookkeeping page. */}
               <Link
                 href={`/bookkeeping/${slug}`}
@@ -41,6 +48,13 @@ export default function WhoWeHelp() {
           ))}
         </ul>
         <p className="mt-4 text-center font-display text-sm font-bold sm:mt-8 sm:text-base text-[#FACC15]">and 70+ more industries</p>
+        <ul className="mt-3 flex flex-wrap justify-center gap-2">
+          {MORE.map((item) => (
+            <li key={item.slug}>
+              <Link href={`/bookkeeping/${item.slug}`} className="inline-flex min-h-10 items-center rounded-full border border-white/20 px-3.5 text-xs font-bold text-slate-100 transition hover:border-[#FACC15] hover:text-[#FACC15] sm:text-sm">{item.label}</Link>
+            </li>
+          ))}
+        </ul>
       </div>
     </section>
   );

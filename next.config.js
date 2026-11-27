@@ -26,12 +26,15 @@ const nextConfig = {
   },
   // Temporarily hidden pages the blog until real articles exist,
   // and the old English coaching plans, now replaced by the bookkeeping service.
+  // (/services/<service> pages belong to bookkeeping.)
   async redirects() {
     return [
       { source: '/blog', destination: '/', permanent: false },
       { source: '/blog/:slug*', destination: '/', permanent: false },
       { source: '/services', destination: '/bookkeeping', permanent: false },
-      { source: '/services/:path*', destination: '/bookkeeping', permanent: false },
+      { source: '/services/apply/:path*', destination: '/bookkeeping', permanent: false },
+      // Consultants and freelancers are covered by the universal industry page.
+      { source: '/bookkeeping/consultants-freelancers', destination: '/bookkeeping/other-industries', permanent: false },
     ];
   },
   async headers() {

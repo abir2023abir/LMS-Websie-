@@ -1,5 +1,9 @@
+import bookkeeping from './bookkeeping/bn';
+
 /** Exact English UI text → Bangla. Unlisted text stays in English. */
 export const bn: Record<string, string> = {
+  // Entries written below win over the same text on a bookkeeping page.
+  ...bookkeeping,
   Home: 'হোম',
   'All Courses': 'সব কোর্স',
   Bookkeeping: 'বুককিপিং',
@@ -324,6 +328,10 @@ const MONTHS: Record<string, string> = {
   July: 'জুলাই', August: 'আগস্ট', September: 'সেপ্টেম্বর', October: 'অক্টোবর', November: 'নভেম্বর', December: 'ডিসেম্বর',
 };
 const month = '(January|February|March|April|May|June|July|August|September|October|November|December)';
+const WEEKDAYS: Record<string, string> = {
+  Sunday: 'রবিবার', Monday: 'সোমবার', Tuesday: 'মঙ্গলবার', Wednesday: 'বুধবার', Thursday: 'বৃহস্পতিবার', Friday: 'শুক্রবার', Saturday: 'শনিবার',
+};
+const weekday = '(Sunday|Monday|Tuesday|Wednesday|Thursday|Friday|Saturday)';
 
 /** Text with a number or a date inside. */
 const patterns: [RegExp, (found: RegExpMatchArray) => string][] = [
@@ -337,6 +345,9 @@ const patterns: [RegExp, (found: RegExpMatchArray) => string][] = [
   [/^Save (\d+)% Today$/, (m) => `আজই ${m[1]}% সাশ্রয়`],
   [/^Your form is saved\. Send (.+), then write the Transaction ID above and press Submit again to get access\.$/, (m) => `আপনার ফর্ম সেভ হয়েছে। ${m[1]} পাঠান, তারপর উপরে Transaction ID লিখে অ্যাক্সেস পেতে আবার Submit চাপুন।`],
   [/^(\d+) marks$/, (m) => `${m[1]} নম্বর`],
+  [new RegExp(`^${weekday}, ${month} (\\d{1,2}), (\\d{4})$`), (m) => `${WEEKDAYS[m[1]]}, ${m[3]} ${MONTHS[m[2]]}, ${m[4]}`],
+  [/^Step (\d+) of (\d+)$/, (m) => `ধাপ ${m[1]} / ${m[2]}`],
+  [/^(\d+(?:\.\d+)?) out of 5 stars$/, (m) => `৫-এর মধ্যে ${m[1]} তারা`],
   [/^(\d+) reviews?$/, (m) => `${m[1]}টি রিভিউ`],
   [/^Career Bridge\.Studio\. All rights reserved\.$/, () => 'Career Bridge.Studio। সর্বস্বত্ব সংরক্ষিত।'],
   [/^© (\d{4}) Career Bridge\.Studio\. All rights reserved\.$/, (m) => `© ${m[1]} Career Bridge.Studio। সর্বস্বত্ব সংরক্ষিত।`],

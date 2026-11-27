@@ -26,6 +26,11 @@ html.bn body {
   font-family: var(--font-bn), var(--font-inter), sans-serif;
 }
 
+/* Spaced-out letters pull Bangla vowel signs and joined letters apart. */
+html.bn body [class*='tracking-'] {
+  letter-spacing: normal;
+}
+
 body {
   min-width: 320px;
   overflow-x: hidden;
