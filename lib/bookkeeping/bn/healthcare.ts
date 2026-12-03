@@ -8,7 +8,7 @@ const bn: Record<string, string> = {
   'Track provider payroll, supplies, and equipment costs': 'সেবাদাতাদের পে-রোল, সাপ্লাই ও যন্ত্রপাতির খরচের হিসাব রাখা',
   'Keep monthly books and year-end records organized': 'মাসিক হিসাব ও বছর শেষের রেকর্ড গুছিয়ে রাখা',
   'Talk to a Bookkeeper': 'বুককিপারের সাথে কথা বলুন',
-  '20-minute consultation with a real bookkeeper. No pressure, no commitments.': 'সরাসরি একজন বুককিপারের সাথে ২০ মিনিটের পরামর্শ। কোনো চাপ নেই, কোনো বাধ্যবাধকতাও নেই।',
+  '30-minute consultation with a real bookkeeper. No pressure, no commitments.': 'সরাসরি একজন বুককিপারের সাথে ৩০ মিনিটের পরামর্শ। কোনো চাপ নেই, কোনো বাধ্যবাধকতাও নেই।',
   'Healthcare professional reviewing financial records in a clinic.': 'ক্লিনিকে একজন স্বাস্থ্যসেবা পেশাজীবী আর্থিক রেকর্ড দেখছেন।',
   'Who We Work With': 'আমরা যাদের সাথে কাজ করি',
   'Bookkeeping Support for Different Healthcare Practices': 'বিভিন্ন ধরনের স্বাস্থ্যসেবা প্রতিষ্ঠানের জন্য বুককিপিং সহায়তা',

@@ -17,7 +17,7 @@ const content: IndustryContent = {
       'Monthly financial reporting',
     ],
     ctaLabel: 'Talk to a Bookkeeper',
-    ctaNote: '20-minute consultation with a real bookkeeper. No pressure, no commitments.',
+    ctaNote: '30-minute consultation with a real bookkeeper. No pressure, no commitments.',
     imageNote: 'Professional real estate agent, property developer, construction site, or contractor reviewing building plans.',
   },
   intro: {

@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { ArrowLeft, ArrowRight, CalendarDays, CheckCircle2, ChevronLeft, ChevronRight, Clock3, Globe2, Video } from 'lucide-react';
 import {
   ACCOUNTING_PLATFORMS,
@@ -73,12 +73,13 @@ function Select({ title, value, onChange, options, placeholder, required = false
   );
 }
 
-export default function BookkeepingBookingForm({ industry, industries, planNames, initialPlan = '', serviceName = '' }: {
+export default function BookkeepingBookingForm({ industry, industries, planNames, initialPlan = '', serviceName = '', showAssessment = false }: {
   industry: { slug: string; name: string; title: string; description: string; panelTitle?: string };
   industries: string[];
   planNames: string[];
   initialPlan?: string;
   serviceName?: string;
+  showAssessment?: boolean;
 }) {
   const todayKey = dayKey(new Date(), HOME_ZONE);
   const [year, monthNumber, dayNumber] = todayKey.split('-').map(Number);
@@ -105,16 +106,7 @@ export default function BookkeepingBookingForm({ industry, industries, planNames
   picked.current = time;
   const set = (name: keyof typeof form) => (value: string) => setForm((current) => ({ ...current, [name]: value }));
 
-  useEffect(() => {
-    try {
-      const own = Intl.DateTimeFormat().resolvedOptions().timeZone;
-      const supported = (Intl as unknown as { supportedValuesOf?: (kind: string) => string[] }).supportedValuesOf?.('timeZone') || COMMON_ZONES;
-      setZones(Array.from(new Set([...(own ? [own] : []), HOME_ZONE, ...supported, 'UTC'])));
-      if (own) setZone(own);
-    } catch {
-      /* Keep Bangladesh time. */
-    }
-    // Answers from the assessment on the industry page fill in the matching boxes.
+  const applySavedAssessment = useCallback(() => {
     try {
       const saved = JSON.parse(window.sessionStorage.getItem(ASSESSMENT_STORAGE_KEY) || 'null') as SavedAssessment | null;
       if (!saved || saved.industry !== industry.slug) return;
@@ -135,6 +127,31 @@ export default function BookkeepingBookingForm({ industry, industries, planNames
       /* Nothing was saved. */
     }
   }, [industry.slug]);
+
+  useEffect(() => {
+    try {
+      const own = Intl.DateTimeFormat().resolvedOptions().timeZone;
+      const supported = (Intl as unknown as { supportedValuesOf?: (kind: string) => string[] }).supportedValuesOf?.('timeZone') || COMMON_ZONES;
+      setZones(Array.from(new Set([...(own ? [own] : []), HOME_ZONE, ...supported, 'UTC'])));
+      if (own) setZone(own);
+    } catch {
+      /* Keep Bangladesh time. */
+    }
+    applySavedAssessment();
+  }, [applySavedAssessment]);
+
+  useEffect(() => {
+    if (showAssessment) setStep(2);
+  }, [showAssessment]);
+
+  useEffect(() => {
+    const showEstimate = () => {
+      applySavedAssessment();
+      setStep(2);
+    };
+    window.addEventListener('bookkeeping:show-estimate', showEstimate);
+    return () => window.removeEventListener('bookkeeping:show-estimate', showEstimate);
+  }, [applySavedAssessment]);
 
   useEffect(() => {
     if (!date) return;

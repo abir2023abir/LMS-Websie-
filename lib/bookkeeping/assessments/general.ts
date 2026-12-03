@@ -38,10 +38,12 @@ const spec: AssessmentSpec = {
       title: 'Your Business',
       sections: [
         {
+          number: 1,
           title: 'What type of business do you operate?',
           questions: [{ id: 'business-type', label: '', type: 'radio', options: plain(BUSINESS_TYPES), summary: 'businessType' }],
         },
         {
+          number: 2,
           title: 'What is your business structure?',
           questions: [
             { id: 'structure', label: '', type: 'radio', options: plain(BUSINESS_STRUCTURES) },
@@ -54,6 +56,7 @@ const spec: AssessmentSpec = {
       title: 'Your Activity',
       sections: [
         {
+          number: 3,
           title: 'How many financial transactions does your business process monthly?',
           questions: [
             { id: 'transactions', label: '', type: 'radio', options: tiered(TRANSACTION_RANGES, [0, 1, 2, 3]), summary: 'transactions' },
@@ -61,6 +64,7 @@ const spec: AssessmentSpec = {
           ],
         },
         {
+          number: 4,
           title: 'How many employees or team members does your business have?',
           questions: [
             { id: 'employees', label: '', type: 'radio', options: plain(EMPLOYEE_RANGES), summary: 'employees' },
@@ -74,6 +78,7 @@ const spec: AssessmentSpec = {
       title: 'Your Systems',
       sections: [
         {
+          number: 5,
           title: 'Which financial or business management platforms do you currently use?',
           questions: [
             { id: 'platforms', label: '', type: 'checkbox', options: plain(ACCOUNTING_PLATFORMS), summary: 'software' },
@@ -81,6 +86,7 @@ const spec: AssessmentSpec = {
           ],
         },
         {
+          number: 6,
           title: 'What is your current banking and payment setup?',
           questions: [
             { id: 'bank-accounts', label: 'Number of business bank accounts', type: 'radio', options: tiered(['1', '2–3', '4–5', 'More than 5'], [0, 1, 2, 3]) },
@@ -94,6 +100,7 @@ const spec: AssessmentSpec = {
       title: 'Your Records',
       sections: [
         {
+          number: 7,
           title: 'Does your business operate under any government regulations, licenses, tax requirements or industry-specific compliance rules?',
           questions: [
             {
@@ -116,6 +123,7 @@ const spec: AssessmentSpec = {
           ],
         },
         {
+          number: 8,
           title: 'What is the current condition of your bookkeeping records?',
           questions: [
             { id: 'records-condition', label: '', type: 'radio', options: plain(['Fully up to date', 'Updated monthly', '1–3 months behind', '3–6 months behind', 'More than 6 months behind', 'Bookkeeping has not been started']) },

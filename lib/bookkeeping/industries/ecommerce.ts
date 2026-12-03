@@ -17,7 +17,7 @@ const content: IndustryContent = {
       'Monthly profit and loss reports',
     ],
     ctaLabel: 'Talk to a Bookkeeper',
-    ctaNote: '20-minute consultation with a real bookkeeper. No pressure, no commitments.',
+    ctaNote: '30-minute consultation with a real bookkeeper. No pressure, no commitments.',
     imageNote: 'E-commerce business owner reviewing online orders, sales dashboard, inventory records, and financial performance.',
   },
   intro: {

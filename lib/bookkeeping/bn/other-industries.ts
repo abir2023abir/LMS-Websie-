@@ -9,7 +9,7 @@ const bn: Record<string, string> = {
   'Track customer payments, supplier costs, and bills': 'ক্রেতার পেমেন্ট, সরবরাহকারীর খরচ ও বিলের হিসাব রাখা',
   'Maintain clear financial reports and records': 'পরিষ্কার আর্থিক রিপোর্ট ও রেকর্ড রাখা',
   'Talk to a Bookkeeper': 'বুককিপারের সাথে কথা বলুন',
-  '20-minute consultation with a bookkeeper. No pressure. No commitments.': 'একজন বুককিপারের সাথে ২০ মিনিটের পরামর্শ। কোনো চাপ নেই। কোনো বাধ্যবাধকতা নেই।',
+  '30-minute consultation with a bookkeeper. No pressure. No commitments.': 'একজন বুককিপারের সাথে ৩০ মিনিটের পরামর্শ। কোনো চাপ নেই। কোনো বাধ্যবাধকতা নেই।',
   'Business owners, managers, and professionals from different industries reviewing financial records and business reports.': 'বিভিন্ন খাতের ব্যবসার মালিক, ম্যানেজার ও পেশাজীবীরা আর্থিক রেকর্ড ও ব্যবসার রিপোর্ট দেখছেন।',
 
   // Who we work with

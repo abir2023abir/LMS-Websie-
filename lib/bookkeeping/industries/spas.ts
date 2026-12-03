@@ -15,7 +15,7 @@ const content: IndustryContent = {
       'Review therapist payroll, commissions, and supply costs',
     ],
     ctaLabel: 'Talk to a Bookkeeper',
-    ctaNote: '20-minute consultation with a real bookkeeper. No pressure, no commitments.',
+    ctaNote: '30-minute consultation with a real bookkeeper. No pressure, no commitments.',
     imageNote: 'Professional spa and wellness studio. Therapist, treatment room, wellness services.',
   },
   intro: {

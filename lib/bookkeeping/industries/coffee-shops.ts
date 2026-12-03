@@ -15,7 +15,7 @@ const content: IndustryContent = {
       'Review staff costs and operating expenses',
     ],
     ctaLabel: 'Talk to a Bookkeeper',
-    ctaNote: '20-minute consultation with a real bookkeeper. No pressure, no commitments.',
+    ctaNote: '30-minute consultation with a real bookkeeper. No pressure, no commitments.',
     imageNote: 'A coffee shop owner reviewing financial reports in a modern café environment.',
   },
   intro: {

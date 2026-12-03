@@ -10,7 +10,7 @@ const bn: Record<string, string> = {
   'Contractor and vendor expenses': 'কন্ট্রাক্টর ও ভেন্ডর বাবদ খরচ',
   'Monthly financial reporting': 'মাসিক আর্থিক রিপোর্ট',
   'Talk to a Bookkeeper': 'বুককিপারের সাথে কথা বলুন',
-  '20-minute consultation with a real bookkeeper. No pressure, no commitments.': 'সরাসরি একজন বুককিপারের সাথে ২০ মিনিটের পরামর্শ। কোনো চাপ নেই, কোনো বাধ্যবাধকতাও নেই।',
+  '30-minute consultation with a real bookkeeper. No pressure, no commitments.': 'সরাসরি একজন বুককিপারের সাথে ৩০ মিনিটের পরামর্শ। কোনো চাপ নেই, কোনো বাধ্যবাধকতাও নেই।',
   'Professional real estate agent, property developer, construction site, or contractor reviewing building plans.': 'পেশাদার রিয়েল এস্টেট এজেন্ট, প্রপার্টি ডেভেলপার, নির্মাণ সাইট, অথবা বিল্ডিংয়ের নকশা দেখছেন এমন একজন কন্ট্রাক্টর।',
   'Who We Work With': 'আমরা যাদের সাথে কাজ করি',
   'Where Property Meets Financial Clarity': 'প্রপার্টি ব্যবসায় আর্থিক হিসাবের স্বচ্ছতা',

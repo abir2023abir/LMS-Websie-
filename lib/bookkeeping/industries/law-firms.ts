@@ -17,7 +17,7 @@ const content: IndustryContent = {
       'Organized financial records',
     ],
     ctaLabel: 'Talk to a Bookkeeper',
-    ctaNote: '20-minute consultation with a real bookkeeper. No pressure, no commitments.',
+    ctaNote: '30-minute consultation with a real bookkeeper. No pressure, no commitments.',
     imageNote: 'Attorney reviewing legal documents, working at a professional desk, or meeting with a client.',
   },
   intro: {

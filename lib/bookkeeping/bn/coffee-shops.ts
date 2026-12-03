@@ -10,7 +10,7 @@ const bn: Record<string, string> = {
   'Organize coffee supplies and ingredient expenses': 'কফির সামগ্রী ও উপকরণের খরচ গুছিয়ে রাখা',
   'Review staff costs and operating expenses': 'কর্মীর খরচ ও পরিচালন ব্যয় পর্যালোচনা করা',
   'Talk to a Bookkeeper': 'বুককিপারের সাথে কথা বলুন',
-  '20-minute consultation with a real bookkeeper. No pressure, no commitments.': 'সরাসরি একজন বুককিপারের সাথে ২০ মিনিটের পরামর্শ। কোনো চাপ নেই, কোনো বাধ্যবাধকতাও নেই।',
+  '30-minute consultation with a real bookkeeper. No pressure, no commitments.': 'সরাসরি একজন বুককিপারের সাথে ৩০ মিনিটের পরামর্শ। কোনো চাপ নেই, কোনো বাধ্যবাধকতাও নেই।',
   'A coffee shop owner reviewing financial reports in a modern café environment.': 'একজন কফি শপের মালিক আধুনিক ক্যাফের পরিবেশে আর্থিক রিপোর্ট দেখছেন।',
 
   // Who we work with

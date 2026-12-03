@@ -106,12 +106,27 @@ export type HourlyPlan = {
   features: string[];
 };
 
+export type EditableAssessment = {
+  id: 'general' | 'law-firm' | 'salon' | 'real-estate';
+  heading: string;
+  intro: string;
+  barTitle: string;
+  steps: { title: string; sections: { number?: number; title: string; questions: { id: string; label: string; type: 'radio' | 'checkbox' | 'text' | 'textarea'; options?: { label: string; tier?: 0 | 1 | 2 | 3 }[]; placeholder?: string }[] }[] }[];
+  submitLabel: string;
+  resultTitle: string;
+  planLogic: { name: string; points: string[] }[];
+  disclaimer: string;
+  summary: { key: import('@/lib/bookkeeping/types').AssessmentSummaryKey; label: string }[];
+};
+
 export type BookkeepingContent = {
   selectorHint: string;
   tabs: string[];
   services: BookkeepingService[];
   plans: BookkeepingPlan[];
   hourly: HourlyPlan;
+  assessments: Partial<Record<'general' | 'law-firm' | 'salon' | 'real-estate', EditableAssessment>>;
+  consultationDefaults: { title: string; description: string; durationMinutes: number; panelTitle: string };
   /** Industries added with "+ Add New Industry". */
   extraIndustries: string[];
 };
@@ -174,6 +189,13 @@ export const defaultBookkeepingContent: BookkeepingContent = {
     rate: 'Custom rate',
     rateNote: 'Pay as you go',
     features: ['Pay only for actual billable working hours', 'Customizable work scope based on your needs', 'Flexible service scheduling', 'Customer-approved service quotation'],
+  },
+  assessments: {},
+  consultationDefaults: {
+    title: 'Let’s Discuss Your Bookkeeping Needs.',
+    description: 'Tell us about your practice, bookkeeping requirements, and preferred meeting time. Our team will review your request and confirm the meeting.',
+    durationMinutes: 30,
+    panelTitle: 'Bookkeeping Consultation',
   },
   extraIndustries: [],
 };
@@ -242,6 +264,7 @@ export function normalizeBookkeepingContent(value: unknown): BookkeepingContent 
   const defaults = defaultBookkeepingContent;
   const taken = new Set<string>();
   const hourly = record(saved.hourly);
+  const consultations = record(saved.consultationDefaults);
   const plans = Array.isArray(saved.plans)
     ? saved.plans.slice(0, 12).map((item, index) => {
         const plan = record(item);
@@ -272,6 +295,13 @@ export function normalizeBookkeepingContent(value: unknown): BookkeepingContent 
       rate: text(hourly.rate, defaults.hourly.rate, 60),
       rateNote: text(hourly.rateNote, defaults.hourly.rateNote, 60),
       features: list(hourly.features, defaults.hourly.features),
+    },
+    assessments: record(saved.assessments) as BookkeepingContent['assessments'],
+    consultationDefaults: {
+      title: text(consultations.title, defaults.consultationDefaults.title, 180),
+      description: text(consultations.description, defaults.consultationDefaults.description, 800),
+      durationMinutes: 30,
+      panelTitle: text(consultations.panelTitle, defaults.consultationDefaults.panelTitle, 180),
     },
     extraIndustries: list(saved.extraIndustries, defaults.extraIndustries),
   };

@@ -1,10 +1,9 @@
 'use client';
 
-import Link from 'next/link';
 import { Fragment, useEffect, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, Check, CheckCircle2 } from 'lucide-react';
 import PicturePanel from '@/components/bookkeeping/industry/PicturePanel';
-import { ASSESSMENT_STORAGE_KEY, contactHref, type SavedAssessment } from '@/lib/bookkeeping/shared';
+import { ASSESSMENT_STORAGE_KEY, type SavedAssessment } from '@/lib/bookkeeping/shared';
 import type { AssessmentQuestion, AssessmentSpec, AssessmentSummaryKey } from '@/lib/bookkeeping/types';
 
 type Answers = Record<string, string[]>;
@@ -24,7 +23,7 @@ function Values({ values }: { values: string[] }) {
   );
 }
 
-/** Section 06: four steps, a running summary, then the suggested plan. */
+/** Interactive industry assessment, editable from the admin bookkeeping CMS. */
 export default function BookkeepingAssessment({ spec, preset, industry, sector, service, planNames }: {
   spec: AssessmentSpec;
   preset: Answers;
@@ -42,8 +41,6 @@ export default function BookkeepingAssessment({ spec, preset, industry, sector, 
   const top = useRef<HTMLDivElement>(null);
 
   const questions = spec.steps.flatMap((item) => item.sections.flatMap((section) => section.questions.map((question) => ({ question, title: section.title }))));
-  const sectionNumber = (stepIndex: number, sectionIndex: number) => spec.steps.slice(0, stepIndex).reduce((sum, item) => sum + item.sections.length, 0) + sectionIndex + 1;
-
   const summaryValues = (key: AssessmentSummaryKey) => questions.filter((item) => item.question.summary === key).flatMap((item) => (answers[item.question.id] || []).filter((value) => value.trim()));
 
   const tier = questions.reduce<Tier>((highest, { question }) => {
@@ -168,7 +165,7 @@ export default function BookkeepingAssessment({ spec, preset, industry, sector, 
                 </div>
                 <p className="mt-4 text-xs leading-relaxed text-slate-500">{spec.disclaimer}</p>
                 <div className="mt-5 flex flex-col gap-2 sm:flex-row">
-                  <Link href={contactHref({ industry, sector, service, plan: planName })} className="inline-flex min-h-12 items-center justify-center rounded-full bg-[#111827] px-6 text-sm font-extrabold text-white hover:bg-black">Book a Consultation</Link>
+                  <a href="#consultation" onClick={() => window.dispatchEvent(new Event('bookkeeping:show-estimate'))} className="inline-flex min-h-12 items-center justify-center rounded-full bg-[#111827] px-6 text-sm font-extrabold text-white hover:bg-black">Continue to My Bookkeeping Estimate</a>
                   <button type="button" onClick={() => { setDone(false); goTo(0); }} className="inline-flex min-h-12 items-center justify-center rounded-full border-2 border-[#111827] px-6 text-sm font-extrabold hover:bg-slate-100">Edit my answers</button>
                 </div>
               </div>
@@ -176,8 +173,10 @@ export default function BookkeepingAssessment({ spec, preset, industry, sector, 
               <form onSubmit={submit} noValidate className="p-4 sm:p-8">
                 {current.sections.map((section, sectionIndex) => (
                   <div key={section.title} className="border-b border-slate-100 pb-6 pt-2 first:pt-0 [&+div]:pt-6">
-                    <p data-no-translate className="font-display text-sm font-extrabold text-[#A16207]">№ {String(sectionNumber(step, sectionIndex)).padStart(2, '0')}</p>
-                    <h3 data-step-focus={sectionIndex === 0 ? true : undefined} tabIndex={sectionIndex === 0 ? -1 : undefined} className="mt-1 font-display text-base font-extrabold leading-snug outline-none sm:text-lg">{section.title}</h3>
+                    <h3 data-step-focus={sectionIndex === 0 ? true : undefined} tabIndex={sectionIndex === 0 ? -1 : undefined} className="mt-1 font-display text-base font-extrabold leading-snug outline-none sm:text-lg">
+                      {section.number != null && <span className="mr-2 text-[#A16207]">{section.number}</span>}
+                      {section.title}
+                    </h3>
                     {section.questions.map((question) => {
                       const picked = answers[question.id] || [];
                       const invalid = missing.includes(question.id);

@@ -10,7 +10,7 @@ const bn: Record<string, string> = {
   'Organized sales, expenses, and payment records': 'বিক্রি, খরচ ও পেমেন্টের গোছানো রেকর্ড',
   'Clearer monthly financial reports': 'আরও পরিষ্কার মাসিক আর্থিক রিপোর্ট',
   'Talk to a Bookkeeper': 'বুককিপারের সাথে কথা বলুন',
-  '20-minute consultation with a real bookkeeper. No pressure, no commitments.': 'সরাসরি একজন বুককিপারের সাথে ২০ মিনিটের পরামর্শ। কোনো চাপ নেই, কোনো বাধ্যবাধকতাও নেই।',
+  '30-minute consultation with a real bookkeeper. No pressure, no commitments.': 'সরাসরি একজন বুককিপারের সাথে ৩০ মিনিটের পরামর্শ। কোনো চাপ নেই, কোনো বাধ্যবাধকতাও নেই।',
   'A professional salon owner or beauty professional reviewing business financial records in a modern salon setting.': 'আধুনিক সেলুনে একজন সেলুন মালিক বা বিউটি প্রফেশনাল ব্যবসার আর্থিক রেকর্ড দেখছেন।',
 
   // Who we work with

@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { Inter, Noto_Sans_Bengali, Space_Grotesk } from 'next/font/google';
+import { Hind_Siliguri, DM_Sans, Manrope } from 'next/font/google';
 import { AuthProvider } from '@/context/AuthContext';
 import { MotionPrefs, SkipLink } from '@/components/a11y/Accessibility';
 import StackTables from '@/components/a11y/StackTables';
@@ -7,21 +7,21 @@ import { LanguageProvider } from '@/components/i18n/LanguageProvider';
 import { STALE_BUILD_RELOAD } from '@/lib/stale-build-reload';
 import './globals.css';
 
-const inter = Inter({
+const dmSans = DM_Sans({
   subsets: ['latin'],
   display: 'swap',
-  variable: '--font-inter',
+  variable: '--font-dm-sans',
 });
 
-const spaceGrotesk = Space_Grotesk({
+const manrope = Manrope({
   subsets: ['latin'],
   display: 'swap',
-  variable: '--font-space-grotesk',
+  variable: '--font-manrope',
 });
 
-const bangla = Noto_Sans_Bengali({
+const bangla = Hind_Siliguri({
+  weight: ['300', '400', '500', '600', '700'],
   subsets: ['bengali'],
-  weight: ['400', '600', '700'],
   display: 'swap',
   variable: '--font-bn',
 });
@@ -51,7 +51,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" className={`${inter.variable} ${spaceGrotesk.variable} ${bangla.variable}`}>
+    <html lang="en" className={`${dmSans.variable} ${manrope.variable} ${bangla.variable}`}>
       <head>
         {/* Reloads a tab left open across a deployment instead of showing "Application error". */}
         <script dangerouslySetInnerHTML={{ __html: STALE_BUILD_RELOAD }} />

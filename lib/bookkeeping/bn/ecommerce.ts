@@ -12,7 +12,7 @@ const bn: Record<string, string> = {
   'Payment gateway reconciliation': 'পেমেন্ট গেটওয়ের হিসাব মিলিয়ে দেখা',
   'Monthly profit and loss reports': 'মাসিক লাভ-ক্ষতির রিপোর্ট',
   'Talk to a Bookkeeper': 'বুককিপারের সাথে কথা বলুন',
-  '20-minute consultation with a real bookkeeper. No pressure, no commitments.': 'সরাসরি একজন বুককিপারের সাথে ২০ মিনিটের পরামর্শ। কোনো চাপ নেই, কোনো বাধ্যবাধকতাও নেই।',
+  '30-minute consultation with a real bookkeeper. No pressure, no commitments.': 'সরাসরি একজন বুককিপারের সাথে ৩০ মিনিটের পরামর্শ। কোনো চাপ নেই, কোনো বাধ্যবাধকতাও নেই।',
   'E-commerce business owner reviewing online orders, sales dashboard, inventory records, and financial performance.': 'একজন ই-কমার্স ব্যবসার মালিক অনলাইন অর্ডার, সেলস ড্যাশবোর্ড, স্টকের রেকর্ড ও আর্থিক অবস্থা দেখছেন।',
 
   // Who we work with

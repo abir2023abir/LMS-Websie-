@@ -15,7 +15,7 @@ const content: IndustryContent = {
       'Clearer monthly financial reports',
     ],
     ctaLabel: 'Talk to a Bookkeeper',
-    ctaNote: '20-minute consultation with a real bookkeeper. No pressure, no commitments.',
+    ctaNote: '30-minute consultation with a real bookkeeper. No pressure, no commitments.',
     imageNote: 'A professional salon owner or beauty professional reviewing business financial records in a modern salon setting.',
   },
   intro: {

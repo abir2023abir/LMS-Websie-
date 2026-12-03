@@ -9,7 +9,7 @@ const bn: Record<string, string> = {
   'Track cleaning supplies, utilities, and equipment costs': 'পরিষ্কারের মালামাল, ইউটিলিটি ও যন্ত্রপাতির খরচের হিসাব রাখা',
   'Separate walk-in sales from recurring commercial accounts': 'সরাসরি আসা কাস্টমারের বিক্রি আর নিয়মিত কমার্শিয়াল অ্যাকাউন্টের হিসাব আলাদা রাখা',
   'Talk to a Bookkeeper': 'বুককিপারের সাথে কথা বলুন',
-  '20-minute consultation with a real bookkeeper. No pressure, no commitments.': 'সরাসরি একজন বুককিপারের সাথে ২০ মিনিটের পরামর্শ। কোনো চাপ নেই, কোনো বাধ্যবাধকতাও নেই।',
+  '30-minute consultation with a real bookkeeper. No pressure, no commitments.': 'সরাসরি একজন বুককিপারের সাথে ৩০ মিনিটের পরামর্শ। কোনো চাপ নেই, কোনো বাধ্যবাধকতাও নেই।',
   'Dry-cleaning and laundry business environment. Washing machines, garment care and counter service.': 'ড্রাই ক্লিনিং ও লন্ড্রি ব্যবসার পরিবেশ। ওয়াশিং মেশিন, কাপড়ের যত্ন ও কাউন্টার সেবা।',
 
   'Bookkeeping for Dry Cleaners and Laundry Businesses': 'ড্রাই ক্লিনার ও লন্ড্রি ব্যবসার জন্য বুককিপিং',

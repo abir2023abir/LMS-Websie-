@@ -3,6 +3,7 @@ import general from '@/lib/bookkeeping/assessments/general';
 import lawFirm from '@/lib/bookkeeping/assessments/law-firm';
 import salon from '@/lib/bookkeeping/assessments/salon';
 import realEstate from '@/lib/bookkeeping/assessments/real-estate';
+import type { BookkeepingContent } from '@/lib/bookkeeping-types';
 
 const specs: Record<IndustryContent['assessment'], AssessmentSpec> = {
   general,
@@ -24,8 +25,8 @@ const PRESELECTED: Record<string, string> = {
   'dry-cleaners': 'Dry Cleaners',
 };
 
-export function assessmentFor(industry: IndustryContent) {
-  const spec = specs[industry.assessment];
+export function assessmentFor(industry: IndustryContent, content?: BookkeepingContent) {
+  const spec = content?.assessments?.[industry.assessment] || specs[industry.assessment];
   const type = PRESELECTED[industry.slug];
   const asksType = spec.steps.some((step) => step.sections.some((section) => section.questions.some((question) => question.id === 'business-type')));
   return { spec, preset: (type && asksType ? { 'business-type': [type] } : {}) as Record<string, string[]> };

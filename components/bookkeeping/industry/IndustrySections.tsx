@@ -75,7 +75,7 @@ export function IndustryPrinciple({ industry }: { industry: IndustryContent }) {
   );
 }
 
-/** Section 08: the meeting calendar lives on the Contact page, so this box leads there. */
+/** Section 08: industry-specific consultation information. */
 export function IndustryConsultation({ industry, consultHref }: { industry: IndustryContent; consultHref: string }) {
   const facts = [
     { icon: Clock3, text: '30 minutes' },

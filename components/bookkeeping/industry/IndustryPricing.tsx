@@ -45,10 +45,10 @@ export default function IndustryPricing({ industry, content, service, sector }: 
               <h3 className="mt-1 font-display text-[13px] font-extrabold uppercase leading-snug sm:text-lg">{plan.name}</h3>
               <p className="mt-1.5 text-xs leading-snug text-slate-600 sm:mt-2 sm:text-sm">{describe(plan)}</p>
               <p className="mt-2 flex flex-wrap items-baseline gap-x-1 sm:mt-4">
-                <span className="font-display text-xl font-extrabold sm:text-3xl">{plan.price}</span>
-                <span className="text-xs font-semibold text-slate-500">{plan.period}</span>
+                <span className="font-display text-xl font-extrabold sm:text-3xl">{/draft/i.test(plan.priceNote) ? 'Request pricing' : plan.price}</span>
+                {!/draft/i.test(plan.priceNote) && <span className="text-xs font-semibold text-slate-500">{plan.period}</span>}
               </p>
-              {plan.priceNote && <p className="mt-1 self-start rounded-full bg-[#FEF9C3] px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wide text-[#A16207]">{plan.priceNote}</p>}
+              {plan.priceNote && !/draft/i.test(plan.priceNote) && <p className="mt-1 self-start rounded-full bg-[#FEF9C3] px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wide text-[#A16207]">{plan.priceNote}</p>}
               <Link href={start(plan.name)} className={`mt-3 inline-flex min-h-11 items-center justify-center rounded-full px-3 text-xs font-extrabold transition sm:mt-5 sm:text-sm ${plan.popular ? 'bg-[#111827] text-white hover:bg-black' : 'border-2 border-[#111827] hover:bg-[#111827] hover:text-white'}`}>Get Started</Link>
               <PhoneCollapse>
               <p className="mt-3 border-t border-slate-100 pt-3 text-[10px] font-extrabold uppercase tracking-[0.12em] text-slate-500 sm:mt-5 sm:text-[11px]">Limitations</p>

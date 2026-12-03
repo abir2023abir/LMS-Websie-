@@ -102,6 +102,8 @@ export type AssessmentQuestion = {
 };
 
 export type AssessmentSection = {
+  /** Plain section number shown in the form, for example 3 or 4. */
+  number?: number;
   /** e.g. "Business Overview" or "Business Structure & Operating History". */
   title: string;
   questions: AssessmentQuestion[];

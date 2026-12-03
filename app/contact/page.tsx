@@ -150,10 +150,11 @@ export default async function ContactPage({ searchParams }: { searchParams?: Rec
       {industry && bookkeeping ? (
         <BookkeepingBookingForm
           key={`${industry.slug}-${sector || ''}`}
-          industry={{ slug: industry.slug, name: sector || industry.name, ...industry.consultation }}
+          industry={{ slug: industry.slug, name: sector || industry.name, ...(industry.slug === 'other-industries' ? bookkeeping.consultationDefaults : industry.consultation) }}
           industries={[...(sector ? [sector] : []), ...industries.map((item) => item.name)]}
           planNames={[...bookkeeping.plans.map((plan) => plan.name), bookkeeping.hourly.name, 'Custom']}
           initialPlan={typeof searchParams?.plan === 'string' ? searchParams.plan.slice(0, 120) : ''}
+          showAssessment={searchParams?.assessment === '1'}
           serviceName={activeServices(bookkeeping).find((item) => item.slug === initialService)?.name}
         />
       ) : (

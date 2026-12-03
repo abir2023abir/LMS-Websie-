@@ -23,11 +23,34 @@ html {
 }
 
 html.bn body {
-  font-family: var(--font-bn), var(--font-inter), sans-serif;
+  font-family: var(--font-bn), var(--font-dm-sans), sans-serif;
 }
 
-/* Spaced-out letters pull Bangla vowel signs and joined letters apart. */
+/* Use the Bengali face for display typography too; English display tracking must not affect Bangla. */
+html.bn .font-display {
+  font-family: var(--font-bn), var(--font-dm-sans), sans-serif;
+}
+
 html.bn body [class*='tracking-'] {
+  letter-spacing: normal;
+}
+
+html.bn h1,
+html.bn h2,
+html.bn h3 {
+  line-height: 1.42;
+  letter-spacing: normal;
+  font-weight: 650;
+}
+
+html.bn p,
+html.bn li,
+html.bn button,
+html.bn a,
+html.bn input,
+html.bn select,
+html.bn textarea {
+  line-height: 1.7;
   letter-spacing: normal;
 }
 
@@ -36,7 +59,7 @@ body {
   overflow-x: hidden;
   background-color: #ffffff;
   color: #111827;
-  font-family: var(--font-inter), system-ui, sans-serif;
+  font-family: var(--font-dm-sans), system-ui, sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }

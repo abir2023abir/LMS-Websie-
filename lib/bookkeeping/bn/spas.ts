@@ -9,7 +9,7 @@ const bn: Record<string, string> = {
   'Track packages, gift cards, and retail sales': 'প্যাকেজ, গিফট কার্ড ও খুচরা বিক্রির হিসাব রাখা',
   'Review therapist payroll, commissions, and supply costs': 'থেরাপিস্টের বেতন, কমিশন ও মালামালের খরচ যাচাই করা',
   'Talk to a Bookkeeper': 'বুককিপারের সাথে কথা বলুন',
-  '20-minute consultation with a real bookkeeper. No pressure, no commitments.': 'সরাসরি একজন বুককিপারের সাথে ২০ মিনিটের পরামর্শ। কোনো চাপ নেই, কোনো বাধ্যবাধকতাও নেই।',
+  '30-minute consultation with a real bookkeeper. No pressure, no commitments.': 'সরাসরি একজন বুককিপারের সাথে ৩০ মিনিটের পরামর্শ। কোনো চাপ নেই, কোনো বাধ্যবাধকতাও নেই।',
   'Professional spa and wellness studio. Therapist, treatment room, wellness services.': 'পেশাদার স্পা ও ওয়েলনেস স্টুডিও। থেরাপিস্ট, ট্রিটমেন্ট রুম ও ওয়েলনেস সেবা।',
 
   'Who We Work With': 'আমরা যাদের সাথে কাজ করি',

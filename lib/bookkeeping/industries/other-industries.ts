@@ -14,7 +14,7 @@ const content: IndustryContent = {
       'Maintain clear financial reports and records',
     ],
     ctaLabel: 'Talk to a Bookkeeper',
-    ctaNote: '20-minute consultation with a bookkeeper. No pressure. No commitments.',
+    ctaNote: '30-minute consultation with a bookkeeper. No pressure. No commitments.',
     imageNote: 'Business owners, managers, and professionals from different industries reviewing financial records and business reports.',
   },
   intro: {

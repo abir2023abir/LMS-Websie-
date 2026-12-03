@@ -10,7 +10,7 @@ const bn: Record<string, string> = {
   'Track grants, donations, and program-related income': 'অনুদান, ডোনেশন ও প্রোগ্রাম থেকে আসা আয়ের হিসাব রাখা',
   'Categorize operating costs and contractor payments': 'পরিচালন খরচ ও কন্ট্রাক্টরের পেমেন্ট খাত অনুযায়ী সাজানো',
   'Talk to a Bookkeeper': 'বুককিপারের সাথে কথা বলুন',
-  '20-minute consultation with a real bookkeeper. No pressure, no commitments.': 'সরাসরি একজন বুককিপারের সাথে ২০ মিনিটের পরামর্শ। কোনো চাপ নেই, কোনো বাধ্যবাধকতাও নেই।',
+  '30-minute consultation with a real bookkeeper. No pressure, no commitments.': 'সরাসরি একজন বুককিপারের সাথে ৩০ মিনিটের পরামর্শ। কোনো চাপ নেই, কোনো বাধ্যবাধকতাও নেই।',
   'Creative agency team, social impact organization or nonprofit professionals reviewing financial data.': 'ক্রিয়েটিভ এজেন্সির টিম, সামাজিক উন্নয়নমূলক প্রতিষ্ঠান বা অলাভজনক সংস্থার কর্মীরা আর্থিক তথ্য পর্যালোচনা করছেন।',
 
   // Who we work with

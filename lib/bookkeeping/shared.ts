@@ -99,12 +99,13 @@ export type SavedAssessment = {
   prefill: Partial<Record<'structure' | 'transactions' | 'revenue' | 'employees' | 'software' | 'payroll', string>>;
 };
 
-export function contactHref(params: { industry?: string; sector?: string; service?: string; plan?: string }) {
+export function contactHref(params: { industry?: string; sector?: string; service?: string; plan?: string; assessment?: string }) {
   const query = new URLSearchParams();
   if (params.industry) query.set('industry', params.industry);
   if (params.sector) query.set('sector', params.sector);
   if (params.service) query.set('service', params.service);
   if (params.plan) query.set('plan', params.plan);
+  if (params.assessment) query.set('assessment', params.assessment);
   const text = query.toString();
   return `/contact${text ? `?${text}` : ''}#contact`;
 }

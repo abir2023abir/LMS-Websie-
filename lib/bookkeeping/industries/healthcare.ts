@@ -15,7 +15,7 @@ const content: IndustryContent = {
       'Keep monthly books and year-end records organized',
     ],
     ctaLabel: 'Talk to a Bookkeeper',
-    ctaNote: '20-minute consultation with a real bookkeeper. No pressure, no commitments.',
+    ctaNote: '30-minute consultation with a real bookkeeper. No pressure, no commitments.',
     imageNote: 'Healthcare professional reviewing financial records in a clinic.',
   },
   intro: {

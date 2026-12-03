@@ -4,6 +4,10 @@ import { useEffect, useState, type ChangeEvent, type ReactNode } from 'react';
 import { ExternalLink, Pencil, Plus, Save, Trash2, Upload, X } from 'lucide-react';
 import { toast } from 'sonner';
 import ServiceIconView from '@/components/bookkeeping/ServiceIconView';
+import generalAssessment from '@/lib/bookkeeping/assessments/general';
+import lawAssessment from '@/lib/bookkeeping/assessments/law-firm';
+import salonAssessment from '@/lib/bookkeeping/assessments/salon';
+import realEstateAssessment from '@/lib/bookkeeping/assessments/real-estate';
 import {
   INDUSTRY_AVAILABILITY,
   PRICING_OPTIONS,
@@ -15,6 +19,7 @@ import {
   emptySeo,
   slugify,
   type BookkeepingContent,
+  type EditableAssessment,
   type BookkeepingPlan,
   type BookkeepingService,
   type HourlyPlan,
@@ -30,6 +35,9 @@ const boxClass = 'space-y-4 rounded-xl border border-slate-200 p-4 sm:p-5';
 const choiceClass = 'inline-flex min-h-9 items-center gap-2 text-sm font-medium text-slate-700';
 const ICON_NAMES: Record<ServiceIcon, string> = { chart: 'Bar chart', trend: 'Trend line', calculator: 'Calculator', person: 'Person', document: 'Document', wallet: 'Wallet' };
 const STATUS_STYLE: Record<string, string> = { Active: 'bg-emerald-100 text-emerald-800', Draft: 'bg-amber-100 text-amber-800', Inactive: 'bg-slate-200 text-slate-700' };
+const ASSESSMENT_NAMES = { general: 'General business', 'law-firm': 'Law firm', salon: 'Salon & beauty', 'real-estate': 'Real estate & construction' } as const;
+const ASSESSMENT_DEFAULTS = { general: generalAssessment, 'law-firm': lawAssessment, salon: salonAssessment, 'real-estate': realEstateAssessment };
+const defaultAssessment = (key: keyof typeof ASSESSMENT_NAMES): EditableAssessment => ASSESSMENT_DEFAULTS[key] as EditableAssessment;
 
 function Text({ title, value, onChange, placeholder, area, wide, hint, ...rest }: { title: string; value: string; onChange: (value: string) => void; placeholder?: string; area?: number; wide?: boolean; hint?: string; maxLength?: number; onBlur?: () => void }) {
   return (
@@ -278,6 +286,7 @@ export default function BookkeepingPageEditor() {
   // Remounts the text boxes that keep their own typing after a save tidies the content.
   const [version, setVersion] = useState(0);
   const [saved, setSaved] = useState<string[]>([]);
+  const [assessmentKey, setAssessmentKey] = useState<keyof typeof ASSESSMENT_NAMES>('general');
 
   useEffect(() => {
     fetch('/api/admin/cms/bookkeeping').then(async (response) => {
@@ -296,6 +305,10 @@ export default function BookkeepingPageEditor() {
   const updateService = (id: string, patch: Partial<BookkeepingService>) => change((current) => ({ ...current, services: current.services.map((item) => (item.id === id ? { ...item, ...patch } : item)) }));
   const updatePlan = (id: string, patch: Partial<BookkeepingPlan>) => change((current) => ({ ...current, plans: current.plans.map((item) => (item.id === id ? { ...item, ...patch } : item)) }));
   const updateHourly = (patch: Partial<HourlyPlan>) => change((current) => ({ ...current, hourly: { ...current.hourly, ...patch } }));
+  const updateAssessment = (key: keyof typeof ASSESSMENT_NAMES, update: (assessment: EditableAssessment) => EditableAssessment) => change((current) => {
+    const base = current.assessments[key] || defaultAssessment(key);
+    return { ...current, assessments: { ...current.assessments, [key]: update(base) } };
+  });
 
   const renameTab = (index: number, name: string) => {
     const old = content.tabs[index];
@@ -462,6 +475,64 @@ export default function BookkeepingPageEditor() {
             <Lines title="Flexible Service Features" value={content.hourly.features} onChange={(features) => updateHourly({ features })} />
           </div>
         </article>
+      </section>
+
+      <section className={boxClass}>
+        <div>
+          <h4 className="text-lg font-bold text-slate-900">Industry assessment forms</h4>
+          <p className="mt-1 text-sm text-slate-500">Edit the wording, displayed numbers, answer options and plan recommendation for each industry form.</p>
+        </div>
+        <label className="block max-w-md">
+          <span className={labelClass}>Assessment form</span>
+          <select className={fieldClass} value={assessmentKey} onChange={(event) => setAssessmentKey(event.target.value as keyof typeof ASSESSMENT_NAMES)}>
+            {Object.entries(ASSESSMENT_NAMES).map(([key, name]) => <option key={key} value={key}>{name}</option>)}
+          </select>
+        </label>
+        {(() => {
+          const assessment = content.assessments[assessmentKey] || defaultAssessment(assessmentKey);
+          const patchAssessment = (patch: Partial<EditableAssessment>) => updateAssessment(assessmentKey, (current) => ({ ...current, ...patch }));
+          return <div className="space-y-5">
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Text title="Assessment heading" value={assessment.heading} onChange={(heading) => patchAssessment({ heading })} maxLength={180} />
+              <Text title="Form title" value={assessment.barTitle} onChange={(barTitle) => patchAssessment({ barTitle })} maxLength={120} />
+              <Text title="Introduction" value={assessment.intro} onChange={(intro) => patchAssessment({ intro })} area={3} maxLength={1000} wide />
+              <Text title="Result heading" value={assessment.resultTitle} onChange={(resultTitle) => patchAssessment({ resultTitle })} maxLength={160} />
+              <Text title="Final button label" value={assessment.submitLabel} onChange={(submitLabel) => patchAssessment({ submitLabel })} maxLength={100} />
+              <Text title="Recommendation disclaimer" value={assessment.disclaimer} onChange={(disclaimer) => patchAssessment({ disclaimer })} area={3} maxLength={1000} wide />
+            </div>
+            {assessment.steps.map((step, stepIndex) => <article key={stepIndex} className="space-y-4 rounded-xl border border-slate-200 p-4">
+              <Text title={`Step ${stepIndex + 1} heading`} value={step.title} onChange={(title) => patchAssessment({ steps: assessment.steps.map((item, index) => index === stepIndex ? { ...item, title } : item) })} maxLength={120} />
+              {step.sections.map((section, sectionIndex) => <div key={sectionIndex} className="space-y-3 rounded-lg bg-slate-50 p-3 sm:p-4">
+                <div className="grid gap-3 sm:grid-cols-[100px_1fr]">
+                  <Text title="Display number" value={section.number == null ? '' : String(section.number)} onChange={(value) => patchAssessment({ steps: assessment.steps.map((item, si) => si !== stepIndex ? item : { ...item, sections: item.sections.map((part, pi) => pi === sectionIndex ? { ...part, number: value.trim() ? Math.max(1, Math.min(99, Number(value) || 1)) : undefined } : part) }) })} maxLength={2} />
+                  <Text title="Section heading" value={section.title} onChange={(title) => patchAssessment({ steps: assessment.steps.map((item, si) => si !== stepIndex ? item : { ...item, sections: item.sections.map((part, pi) => pi === sectionIndex ? { ...part, title } : part) }) })} maxLength={240} />
+                </div>
+                {section.questions.map((question, questionIndex) => <div key={question.id} className="grid gap-3 rounded-lg border border-slate-200 bg-white p-3 sm:grid-cols-2">
+                  <p className="text-xs font-bold text-slate-500 sm:col-span-2">Question {questionIndex + 1} · {question.type}</p>
+                  <Text title="Question label" value={question.label} onChange={(label) => patchAssessment({ steps: assessment.steps.map((item, si) => si !== stepIndex ? item : { ...item, sections: item.sections.map((part, pi) => pi !== sectionIndex ? part : { ...part, questions: part.questions.map((entry, qi) => qi === questionIndex ? { ...entry, label } : entry) }) }) })} maxLength={240} wide />
+                  <Text title="Placeholder" value={question.placeholder || ''} onChange={(placeholder) => patchAssessment({ steps: assessment.steps.map((item, si) => si !== stepIndex ? item : { ...item, sections: item.sections.map((part, pi) => pi !== sectionIndex ? part : { ...part, questions: part.questions.map((entry, qi) => qi === questionIndex ? { ...entry, placeholder } : entry) }) }) })} maxLength={200} />
+                  {question.options && <Lines title="Answer choices" value={question.options.map((option) => option.label)} onChange={(labels) => patchAssessment({ steps: assessment.steps.map((item, si) => si !== stepIndex ? item : { ...item, sections: item.sections.map((part, pi) => pi !== sectionIndex ? part : { ...part, questions: part.questions.map((entry, qi) => qi === questionIndex ? { ...entry, options: labels.map((label, index) => ({ label, tier: entry.options?.[index]?.tier })) } : entry) }) }) })} />}
+                </div>)}
+              </div>)}
+            </article>)}
+            <h5 className="font-semibold text-slate-800">Suggested plans</h5>
+            {assessment.planLogic.map((plan, index) => <div key={index} className="grid gap-3 rounded-lg border border-slate-200 p-3 sm:grid-cols-2">
+              <Text title={`Plan ${index + 1} name`} value={plan.name} onChange={(name) => patchAssessment({ planLogic: assessment.planLogic.map((item, i) => i === index ? { ...item, name } : item) })} maxLength={120} />
+              <Lines title="Recommendation points" value={plan.points} onChange={(points) => patchAssessment({ planLogic: assessment.planLogic.map((item, i) => i === index ? { ...item, points } : item) })} />
+            </div>)}
+          </div>;
+        })()}
+      </section>
+
+      <section className={boxClass}>
+        <h4 className="text-lg font-bold text-slate-900">Consultation section defaults</h4>
+        <p className="text-sm text-slate-600">These defaults are used on the general Other Industries consultation page. Industry-specific pages keep their own PDF wording. Meeting duration stays at 30 minutes to match the approved booking flow.</p>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Text title="Consultation heading" value={content.consultationDefaults.title} onChange={(title) => change((current) => ({ ...current, consultationDefaults: { ...current.consultationDefaults, title } }))} maxLength={180} />
+          <Text title="Calendar panel heading" value={content.consultationDefaults.panelTitle} onChange={(panelTitle) => change((current) => ({ ...current, consultationDefaults: { ...current.consultationDefaults, panelTitle } }))} maxLength={180} />
+          <Text title="Consultation description" value={content.consultationDefaults.description} onChange={(description) => change((current) => ({ ...current, consultationDefaults: { ...current.consultationDefaults, description } }))} area={3} maxLength={800} wide />
+          <p className="rounded-xl bg-slate-50 px-4 py-3 text-sm font-semibold text-slate-700">Meeting duration: 30 minutes</p>
+        </div>
       </section>
 
       {/* Sits above the language switch in the corner. */}

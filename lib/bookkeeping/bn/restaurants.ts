@@ -11,7 +11,7 @@ const bn: Record<string, string> = {
   'POS and payment reconciliation': 'POS ও পেমেন্টের হিসাব মিলিয়ে দেখা',
   'Monthly profit and loss reports': 'মাসিক লাভ-ক্ষতির রিপোর্ট',
   'Talk to a Bookkeeper': 'বুককিপারের সাথে কথা বলুন',
-  '20-minute consultation with a real bookkeeper. No pressure, no commitments.': 'সরাসরি একজন বুককিপারের সাথে ২০ মিনিটের পরামর্শ। কোনো চাপ নেই, কোনো বাধ্যবাধকতাও নেই।',
+  '30-minute consultation with a real bookkeeper. No pressure, no commitments.': 'সরাসরি একজন বুককিপারের সাথে ৩০ মিনিটের পরামর্শ। কোনো চাপ নেই, কোনো বাধ্যবাধকতাও নেই।',
   'Restaurant or coffee shop owner reviewing sales reports, POS dashboard, inventory, and business records.': 'রেস্টুরেন্ট বা কফি শপের মালিক বিক্রির রিপোর্ট, POS ড্যাশবোর্ড, ইনভেন্টরি ও ব্যবসার রেকর্ড দেখছেন।',
 
   'Who We Work With': 'আমরা যাদের সাথে কাজ করি',

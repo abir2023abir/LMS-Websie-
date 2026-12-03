@@ -12,7 +12,7 @@ const bn: Record<string, string> = {
   'Monthly financial reporting': 'মাসিক আর্থিক রিপোর্ট',
   'Organized financial records': 'গোছানো আর্থিক রেকর্ড',
   'Talk to a Bookkeeper': 'বুককিপারের সাথে কথা বলুন',
-  '20-minute consultation with a real bookkeeper. No pressure, no commitments.': 'সরাসরি একজন বুককিপারের সাথে ২০ মিনিটের পরামর্শ। কোনো চাপ নেই, কোনো বাধ্যবাধকতাও নেই।',
+  '30-minute consultation with a real bookkeeper. No pressure, no commitments.': 'সরাসরি একজন বুককিপারের সাথে ৩০ মিনিটের পরামর্শ। কোনো চাপ নেই, কোনো বাধ্যবাধকতাও নেই।',
   'Attorney reviewing legal documents, working at a professional desk, or meeting with a client.': 'একজন আইনজীবী অফিসের ডেস্কে আইনি কাগজপত্র দেখছেন অথবা ক্লায়েন্টের সাথে বৈঠক করছেন।',
 
   // Who we work with

@@ -15,7 +15,7 @@ const content: IndustryContent = {
       'Categorize operating costs and contractor payments',
     ],
     ctaLabel: 'Talk to a Bookkeeper',
-    ctaNote: '20-minute consultation with a real bookkeeper. No pressure, no commitments.',
+    ctaNote: '30-minute consultation with a real bookkeeper. No pressure, no commitments.',
     imageNote: 'Creative agency team, social impact organization or nonprofit professionals reviewing financial data.',
   },
   intro: {

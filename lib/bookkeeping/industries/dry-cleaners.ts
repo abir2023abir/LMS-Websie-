@@ -15,7 +15,7 @@ const content: IndustryContent = {
       'Separate walk-in sales from recurring commercial accounts',
     ],
     ctaLabel: 'Talk to a Bookkeeper',
-    ctaNote: '20-minute consultation with a real bookkeeper. No pressure, no commitments.',
+    ctaNote: '30-minute consultation with a real bookkeeper. No pressure, no commitments.',
     imageNote: 'Dry-cleaning and laundry business environment. Washing machines, garment care and counter service.',
     dashboard: {
       title: 'Bookkeeping for Dry Cleaners and Laundry Businesses',
