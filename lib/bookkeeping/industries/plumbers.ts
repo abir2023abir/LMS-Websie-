@@ -49,6 +49,7 @@ const content: IndustryContent = {
   support: {
     eyebrow: 'Your Bookkeeping Support',
     heading: 'Organized Financial Records for Plumbing Businesses.',
+    highlight: 'Plumbing Businesses.',
     description: 'Get bookkeeping support that helps organize your service income, customer invoices, job costs, materials, labor expenses, and monthly financial activity.',
     items: [
       { title: 'Dedicated Bookkeeping Support', detail: 'A consistent point of contact for bookkeeping questions, updates, and agreed support.' },

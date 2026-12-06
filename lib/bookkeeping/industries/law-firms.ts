@@ -51,6 +51,7 @@ const content: IndustryContent = {
   support: {
     eyebrow: 'What You Get',
     heading: 'The Bookkeeping Support Your Law Firm Needs.',
+    highlight: 'Your Law Firm Needs.',
     description: 'From organizing financial transactions to preparing monthly reports, get structured bookkeeping support for your legal practice.',
     items: [
       { title: 'Dedicated Bookkeeping Support', detail: 'Get a dedicated point of contact for bookkeeping questions, updates, and coordination.' },

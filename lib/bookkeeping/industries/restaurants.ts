@@ -54,6 +54,7 @@ const content: IndustryContent = {
   support: {
     eyebrow: 'What You Get',
     heading: 'The Bookkeeping Support Your Restaurant Needs.',
+    highlight: 'Your Restaurant Needs.',
     description: 'From organizing daily POS transactions to tracking food costs, inventory, payroll expenses, and monthly financial reports, get structured bookkeeping support for your food service business.',
     items: [
       { title: 'Dedicated Bookkeeping Support', detail: 'A dedicated point of contact for bookkeeping questions, updates, and coordination.' },

@@ -49,6 +49,7 @@ const content: IndustryContent = {
   support: {
     eyebrow: 'Your Bookkeeping Support',
     heading: 'The Bookkeeping Support Your Coffee Shop Needs.',
+    highlight: 'Your Coffee Shop Needs.',
     description: 'Get organized bookkeeping support for daily sales, payment deposits, ingredient purchases, food costs, staff expenses, and operating costs.',
     items: [
       { title: 'Dedicated Bookkeeping Support', detail: 'A consistent point of contact for bookkeeping questions, updates, and agreed support.' },

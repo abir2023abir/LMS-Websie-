@@ -44,6 +44,8 @@ export type IndustryContent = {
   support: {
     eyebrow: string;
     heading: string;
+    /** The part of the heading shown in the accent colour (English only). */
+    highlight?: string;
     description: string;
     items: IndustrySupportItem[];
     note?: string;

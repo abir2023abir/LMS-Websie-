@@ -54,6 +54,7 @@ const content: IndustryContent = {
   support: {
     eyebrow: 'What You Get',
     heading: 'The Bookkeeping Support Your Online Store Needs.',
+    highlight: 'Your Online Store Needs.',
     description: 'From organizing online sales and inventory costs to reconciling marketplace payouts and preparing monthly financial reports, get structured bookkeeping support for your e-commerce business.',
     items: [
       { title: 'Dedicated Bookkeeping Support', detail: 'A dedicated point of contact for bookkeeping questions, updates, and coordination.' },

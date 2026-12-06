@@ -58,6 +58,7 @@ const content: IndustryContent = {
   support: {
     eyebrow: 'What You Get',
     heading: 'Bookkeeping Services Designed for Laundry Businesses',
+    highlight: 'Laundry Businesses',
     description: 'Get organized financial records for counter sales, commercial accounts, cleaning supplies, utilities, equipment, staff costs, and daily operations.',
     items: [
       { title: 'Dedicated Bookkeeping Support', detail: 'Bookkeeping service support according to your selected plan, with an assigned contact as agreed.' },

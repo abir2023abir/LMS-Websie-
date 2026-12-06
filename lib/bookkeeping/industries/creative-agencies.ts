@@ -49,6 +49,7 @@ const content: IndustryContent = {
   support: {
     eyebrow: 'Your Bookkeeping Support',
     heading: 'Organized Financial Records for Creative & Social Impact Work.',
+    highlight: 'Creative & Social Impact Work.',
     description: 'Get bookkeeping support that helps organize your organization’s income, expenses, project costs, funding records, and monthly financial activity.',
     items: [
       { title: 'Dedicated Bookkeeping Support', detail: 'A consistent point of contact for bookkeeping questions, updates, and agreed support.' },

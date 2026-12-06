@@ -49,6 +49,7 @@ const content: IndustryContent = {
   support: {
     eyebrow: 'What You Get',
     heading: 'Bookkeeping Services Designed for Spa Businesses',
+    highlight: 'Spa Businesses',
     description: 'Get organized financial records for treatment services, prepaid packages, gift cards, retail sales, therapist compensation, and operating costs.',
     items: [
       { title: 'Dedicated Bookkeeping Support', detail: 'Bookkeeping service support according to your selected plan, with an assigned contact as agreed.' },

@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { BadgeCheck, CalendarDays, CheckCircle2, Clock3, FileBarChart, FolderCheck, LifeBuoy, Tags, UserRoundCheck, Video, type LucideIcon } from 'lucide-react';
+import AccentHeading from '@/components/bookkeeping/industry/AccentHeading';
 import IndustryProfiles from '@/components/bookkeeping/industry/IndustryProfiles';
 import type { IndustryContent } from '@/lib/bookkeeping/types';
 
@@ -24,26 +25,30 @@ export function IndustryIntro({ industry }: { industry: IndustryContent }) {
   );
 }
 
-/** Section 04: what the client receives. */
+/** Section 04: what the client receives, five cards on a cream band. */
 export function IndustrySupport({ industry }: { industry: IndustryContent }) {
   const { support } = industry;
+  const columns = support.items.length === 4 ? 'lg:grid-cols-4' : support.items.length === 5 ? 'lg:grid-cols-5' : 'lg:grid-cols-3';
   return (
-    <section className="bg-white px-4 py-10 sm:px-6 sm:py-20">
+    <section className="border-t border-slate-200 bg-[#FBF6E6] px-4 py-10 sm:px-6 sm:py-20">
       <div className="mx-auto max-w-6xl">
         <div className="mx-auto max-w-3xl text-center">
-          <p className="text-xs font-extrabold uppercase tracking-[0.16em] text-[#A16207]">{support.eyebrow}</p>
-          <h2 className="mt-2 font-display text-2xl font-extrabold tracking-tight sm:text-4xl">{support.heading}</h2>
+          <p className="text-[11px] font-extrabold uppercase tracking-[0.18em] text-[#A16207]">
+            <span aria-hidden="true">~ </span>{support.eyebrow}<span aria-hidden="true"> ~</span>
+          </p>
+          <h2 className="mt-3 font-display text-2xl font-extrabold leading-tight tracking-tight sm:text-4xl">
+            <AccentHeading text={support.heading} highlight={support.highlight} />
+          </h2>
           <p className="mt-2 text-[13px] leading-relaxed text-slate-600 sm:mt-3 sm:text-base">{support.description}</p>
         </div>
-        <ul className="mt-5 flex flex-wrap justify-center gap-2.5 sm:mt-10 sm:gap-5">
+        <ul className={`mt-5 grid grid-cols-2 gap-2.5 sm:mt-10 sm:gap-4 md:grid-cols-3 ${columns}`}>
           {support.items.map((item, index) => {
             const Icon = SUPPORT_ICONS[index % SUPPORT_ICONS.length];
             return (
-              <li key={item.title} className="flex w-[calc(50%-0.3125rem)] flex-col items-center rounded-2xl border border-slate-200 bg-[#f5f7fa] px-2.5 py-4 text-center sm:w-[calc(50%-0.625rem)] sm:rounded-3xl sm:px-6 sm:py-8 lg:w-[calc(33.333%-0.834rem)]">
-                <span aria-hidden="true" className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#111827] text-[#FACC15] sm:h-14 sm:w-14 sm:rounded-2xl"><Icon className="h-5 w-5 sm:h-7 sm:w-7" /></span>
-                <h3 className="mt-2 font-display text-[13px] font-extrabold leading-snug sm:mt-4 sm:text-lg">{item.title}</h3>
-                <span aria-hidden="true" className="mt-2 h-1 w-8 rounded-full bg-[#FACC15] sm:mt-3 sm:w-10" />
-                <p className="mt-2 text-xs leading-snug text-slate-600 sm:mt-3 sm:text-sm sm:leading-relaxed">{item.detail}</p>
+              <li key={item.title} className="rounded-xl border border-slate-200 bg-white p-3.5 text-left shadow-sm last:odd:col-span-2 sm:p-5 md:last:odd:col-span-1">
+                <span aria-hidden="true" className="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-[#A16207] sm:h-9 sm:w-9"><Icon className="h-4 w-4 sm:h-[18px] sm:w-[18px]" /></span>
+                <h3 className="mt-3 font-display text-[13px] font-extrabold leading-snug sm:mt-4 sm:text-[15px]">{item.title}</h3>
+                <p className="mt-1.5 text-xs leading-snug text-slate-600 sm:text-[13px] sm:leading-relaxed">{item.detail}</p>
               </li>
             );
           })}

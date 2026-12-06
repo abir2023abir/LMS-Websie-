@@ -48,6 +48,7 @@ const content: IndustryContent = {
   support: {
     eyebrow: 'Your Bookkeeping Support',
     heading: 'Organized Financial Records for Every Business.',
+    highlight: 'Every Business.',
     description: 'Get bookkeeping support to organize business income, expenses, bank transactions, supplier payments, customer invoices, and financial activity according to your selected service plan.',
     items: [
       { title: 'Dedicated Bookkeeping Support', detail: 'A consistent point of contact for bookkeeping questions, updates, and agreed support.' },

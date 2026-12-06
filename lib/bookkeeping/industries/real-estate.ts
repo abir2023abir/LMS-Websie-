@@ -55,6 +55,7 @@ const content: IndustryContent = {
   support: {
     eyebrow: 'What You Get',
     heading: 'The Bookkeeping Support Your Business Needs.',
+    highlight: 'Your Business Needs.',
     description: 'From organizing property transactions and project expenses to preparing monthly financial reports, get structured bookkeeping support for your real estate or construction business.',
     items: [
       { title: 'Dedicated Bookkeeping Support', detail: 'A dedicated point of contact for bookkeeping questions, updates, and coordination.' },

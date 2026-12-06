@@ -49,6 +49,7 @@ const content: IndustryContent = {
   support: {
     eyebrow: 'What You Get',
     heading: 'Bookkeeping Services Designed for Healthcare Practices',
+    highlight: 'Healthcare Practices',
     description: 'Get organized financial records for patient payments, payer deposits, provider compensation, medical supplies, equipment, and practice expenses.',
     items: [
       { title: 'Dedicated Bookkeeping Support', detail: 'Bookkeeping service support according to your selected plan, with an assigned contact as agreed.' },

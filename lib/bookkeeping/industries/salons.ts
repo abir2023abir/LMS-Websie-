@@ -49,6 +49,7 @@ const content: IndustryContent = {
   support: {
     eyebrow: 'Your Bookkeeping Support',
     heading: 'The Bookkeeping Support Your Salon Business Needs.',
+    highlight: 'Your Salon Business Needs.',
     description: 'Get organized bookkeeping support for service sales, retail products, payment deposits, staff costs, commissions, and operating expenses.',
     items: [
       { title: 'Dedicated Bookkeeping Support', detail: 'A consistent point of contact for bookkeeping questions, updates, and agreed support.' },
