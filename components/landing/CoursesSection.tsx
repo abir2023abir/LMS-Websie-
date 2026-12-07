@@ -14,11 +14,11 @@ const categoryFilters = ['All Courses', 'Accounting', 'Business', 'Digital Skill
 export default function CoursesSection() {
   const [activeCategory, setActiveCategory] = useState('All Courses');
   const { visible, priceOf, added } = useCatalog();
-  // Three cards on the home page (four, two by two, on phones): courses added in the panel come first (newest on top), then the built-in ones.
+  // A preview of at most six courses on the home page (the rest are on All Courses): courses added in the panel come first (newest on top), then the built-in ones.
   const isAdded = new Set(added.map((course) => String(course.id)));
   const filtered = [...visible.filter((c) => isAdded.has(String(c.id))), ...visible.filter((c) => !isAdded.has(String(c.id)))]
     .filter((c) => activeCategory === 'All Courses' || c.category === activeCategory)
-    .slice(0, 4); // the fourth shows on phones only, to fill the second row
+    .slice(0, 6);
 
   return (
     <section id="courses" className="space-y-8 md:space-y-20">
@@ -91,7 +91,7 @@ export default function CoursesSection() {
                 viewport={{ once: true }}
                 transition={{ duration: 0.5, delay: idx * 0.1 }}
                 whileHover={{ y: -6 }}
-                className={`bg-[#1a2234] rounded-2xl overflow-hidden border border-white/10 hover:border-[#FACC15]/50 transition-all flex flex-col justify-between shadow-xl group md:rounded-3xl ${idx === 3 ? 'md:hidden' : ''}`}
+                className={`bg-[#1a2234] rounded-2xl overflow-hidden border border-white/10 hover:border-[#FACC15]/50 transition-all flex flex-col justify-between shadow-xl group md:rounded-3xl`}
               >
                 <div className="relative aspect-[16/10] bg-dark-900 overflow-hidden">
                   <Image
