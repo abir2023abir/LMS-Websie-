@@ -1,21 +1,21 @@
 const standards = [
-  { code: 'IFRS', name: 'International Financial Reporting Standards' },
-  { code: 'AICPA', name: 'American Institute of CPAs' },
-  { code: 'GAAP', name: 'Generally Accepted Accounting Principles' },
-  { code: 'IAS', name: 'International Accounting Standards' },
-  { code: 'FASB', name: 'Financial Accounting Standards Board' },
+  { label: 'IFRS-Aligned', name: 'International Financial Reporting Standards' },
+  { label: 'AICPA-Aligned', name: 'American Institute of CPAs' },
+  { label: 'GAAP-Aligned', name: 'Generally Accepted Accounting Principles' },
+  { label: 'IAS-Aligned', name: 'International Accounting Standards' },
+  { label: 'FASB-Aligned', name: 'Financial Accounting Standards Board' },
 ];
 
-/** The accounting standards the bookkeeping follows (client layout, section 02). */
+/** The accounting standards the bookkeeping follows (client layout, section 02): one row of dotted pills. */
 export default function AccountingStandards() {
   return (
-    <section aria-label="Accounting standards" className="border-b border-slate-200 bg-white px-4 py-6 sm:px-6 sm:py-10">
+    <section aria-label="Accounting standards" className="border-b border-slate-200 bg-white px-4 py-5 sm:px-6 sm:py-8">
       <div className="mx-auto max-w-6xl">
-        <ul className="grid grid-cols-3 gap-2 sm:gap-3 lg:grid-cols-5">
+        <ul className="flex flex-wrap justify-center gap-2 sm:gap-4">
           {standards.map((item) => (
-            <li key={item.code} title={item.name} className="flex min-h-16 flex-col items-center justify-center rounded-2xl border border-slate-200 bg-[#f5f7fa] px-1.5 py-2 text-center sm:px-3 sm:py-3">
-              <span className="font-display text-base font-extrabold tracking-wide text-[#111827] sm:text-xl">{item.code}</span>
-              <span className="mt-0.5 text-[9px] font-semibold leading-tight text-slate-500 sm:text-[10px]">{item.name}</span>
+            <li key={item.label} title={item.name} className="flex min-h-9 items-center gap-2 rounded-full border border-slate-200 bg-white px-3.5 text-[11px] font-extrabold uppercase tracking-wide text-[#111827] shadow-sm sm:min-h-11 sm:gap-2.5 sm:px-5 sm:text-xs">
+              <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full bg-[#EAB308]" />
+              <span>{item.label}</span>
             </li>
           ))}
         </ul>

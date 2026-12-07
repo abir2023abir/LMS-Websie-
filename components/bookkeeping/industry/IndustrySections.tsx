@@ -63,18 +63,19 @@ export function IndustrySupport({ industry }: { industry: IndustryContent }) {
 export function IndustryPrinciple({ industry }: { industry: IndustryContent }) {
   const { principle } = industry;
   return (
-    <section className="bg-[#111827] px-4 py-12 text-center text-white sm:px-6 sm:py-20">
+    <section className="bg-[#111827] px-5 py-12 text-center text-white sm:px-6 sm:py-20">
       <figure className="mx-auto max-w-3xl">
-        <span aria-hidden="true" className="mx-auto block h-1 w-12 rounded-full bg-[#FACC15]" />
-        <blockquote className="mt-5 font-display text-lg font-extrabold leading-snug sm:text-3xl">
-          <span aria-hidden="true">“</span><span>{principle.quote}</span><span aria-hidden="true">”</span>
+        <p className="flex items-center justify-center gap-1.5 text-[11px] font-extrabold uppercase tracking-[0.14em] text-[#FACC15] sm:text-xs">
+          <span aria-hidden="true">~</span><span>Bookkeeping Principle</span><span aria-hidden="true">~</span>
+        </p>
+        <blockquote className="mt-5 border-l-[3px] border-[#FACC15] pl-4 sm:mt-6 sm:pl-8">
+          <p className="text-balance font-display text-xl font-extrabold leading-snug sm:text-4xl sm:leading-tight">
+            <span aria-hidden="true">“</span><span>{principle.quote}</span><span aria-hidden="true">”</span>
+          </p>
+          {principle.author && <p className="mt-3 text-sm font-semibold text-slate-300"><span aria-hidden="true">— </span><span>{principle.author}</span></p>}
         </blockquote>
-        {principle.author && <p className="mt-3 text-sm font-semibold text-slate-300"><span aria-hidden="true">— </span><span>{principle.author}</span></p>}
-        {principle.followUp && <p className="mx-auto mt-4 max-w-xl text-[13px] leading-relaxed text-slate-200 sm:text-base">{principle.followUp}</p>}
-        <figcaption className="mt-6 text-xs font-extrabold uppercase tracking-[0.16em] text-[#FACC15]">
-          <p data-no-translate>— Career Bridge.Studio</p>
-          <p className="mt-1">Bookkeeping Principle</p>
-        </figcaption>
+        <figcaption className="mt-6 text-sm font-bold text-white sm:mt-8" data-no-translate>Career Bridge.Studio</figcaption>
+        {principle.followUp && <p className="mx-auto mt-3 max-w-xl text-[13px] leading-relaxed text-slate-300 sm:text-base">{principle.followUp}</p>}
       </figure>
     </section>
   );
