@@ -22,6 +22,12 @@ export function taka(bdt: number): string {
 }
 
 /** Convert a dollar amount and format it as taka. */
+/** The name shown as a course's instructor: an account's placeholder name ("Admin", "Instructor") is never shown. */
+export function instructorLabel(name?: string | null, fallback = 'Career Bridge Team'): string {
+  const value = (name || '').trim();
+  return !value || /^(admin|administrator|instructor|teacher)$/i.test(value) ? fallback : value;
+}
+
 export function takaFromUsd(usd: number): string {
   if (!usd) return 'Free';
   return taka(usdToBdt(usd));

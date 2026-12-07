@@ -3,8 +3,8 @@ import AdminLoginForm from '@/components/admin/AdminLoginForm';
 import AdminDashboard from '@/components/admin/AdminDashboard';
 import { verifyAdminSession } from '@/lib/auth-server';
 
-export default function AdminPage() {
-  const cookieStore = cookies();
+export default async function AdminPage() {
+  const cookieStore = await cookies();
   const adminSession = cookieStore.get('admin_session');
 
   // Validate admin JWT token cryptographically

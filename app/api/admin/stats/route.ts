@@ -111,7 +111,7 @@ export async function GET() {
     }));
 
     // Name for the Overview greeting: the admin's sign-in name, or the instructor's account name.
-    const admin = verifyAdminSession(cookies().get('admin_session')?.value);
+    const admin = verifyAdminSession((await cookies()).get('admin_session')?.value);
     const viewerName = admin ? admin.username : (await currentProfile())?.name || '';
 
     return NextResponse.json({

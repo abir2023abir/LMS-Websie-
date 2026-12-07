@@ -11,7 +11,7 @@ import { X, ShieldCheck, CheckCircle, AlertCircle, Lock, ArrowRight, Copy, Clock
 import EnrollmentFields, { Field, inputClass, Section } from '@/components/checkout/EnrollmentFields';
 import { emptyDetails, type EnrollmentDetails } from '@/lib/enrollment-form-fields';
 import { BkashMark, CardMark, NagadMark, RocketMark, SslMark } from '@/components/checkout/PayMarks';
-import { taka } from '@/lib/utils';
+import { instructorLabel, taka } from '@/lib/utils';
 
 interface CheckoutModalProps {
   course: CourseSchema;
@@ -192,7 +192,7 @@ export default function CheckoutModal({ course, isOpen, onClose, onSuccess }: Ch
               </div>
               <div className="flex-1 min-w-0">
                 <h3 className="font-semibold text-white text-sm line-clamp-2">{course.title}</h3>
-                <p className="text-xs text-slate-400 mt-0.5">Instructor: {course.instructorName || 'Career Bridge.Studio Team'}</p>
+                <p className="text-xs text-slate-400 mt-0.5">Instructor: {instructorLabel(course.instructorName, 'Career Bridge.Studio Team')}</p>
                 <div className="mt-1 font-bold text-white text-sm">{methods ? (methods.price ? (paid ? taka(amount) : 'Free') : 'Not available') : 'Loading…'}</div>
               </div>
             </div>

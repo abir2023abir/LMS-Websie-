@@ -6,13 +6,13 @@ import { featuredCourses } from '@/lib/data';
 import type { CourseSchema } from '@/types/course';
 
 interface PageProps {
-  params: {
-    courseId: string;
-  };
-  searchParams?: { status?: string };
+  params: Promise<{ courseId: string }>;
+  searchParams?: Promise<{ status?: string }>;
 }
 
-export default async function CheckoutPage({ params, searchParams }: PageProps) {
+export default async function CheckoutPage(props: PageProps) {
+  const params = await props.params;
+  const searchParams = await props.searchParams;
   const { courseId } = params;
 
   let course: CourseSchema | null = null;

@@ -7,14 +7,14 @@ export const dynamic = 'force-dynamic';
 
 // Course Settings → Mentor Assistant (admin only).
 export async function GET(request: Request) {
-  const denied = adminOnly();
+  const denied = await adminOnly();
   if (denied) return denied;
   const courseId = new URL(request.url).searchParams.get('courseId') || '';
   return NextResponse.json({ success: true, email: await assistantFor(courseId) });
 }
 
 export async function PUT(request: Request) {
-  const denied = adminOnly();
+  const denied = await adminOnly();
   if (denied) return denied;
   try {
     const body = await request.json();

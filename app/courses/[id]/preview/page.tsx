@@ -7,6 +7,7 @@ import { ArrowLeft, BookOpen, CheckCircle, ClipboardList, FileCheck, GraduationC
 import FloatingNavbar from '@/components/english/FloatingNavbar';
 import EnglishFooter from '@/components/english/EnglishFooter';
 import InstructorAvatar from '@/components/courses/InstructorAvatar';
+import { instructorLabel } from '@/lib/utils';
 import { useCommunity } from '@/components/course/useCommunity';
 import QuestionList from '@/components/course/QuestionList';
 
@@ -176,7 +177,7 @@ export default function ClassroomPreviewPage() {
                     <h3 className="font-display text-base font-bold">Course Instructor</h3>
                     <div className="flex items-center gap-3">
                       <InstructorAvatar instructorId={mentor?.id} name={mentor?.name || data.course.instructorName} />
-                      <p className="text-sm font-bold">{mentor?.name || data.course.instructorName || 'Career Bridge Team'}</p>
+                      <p className="text-sm font-bold">{mentor?.name || instructorLabel(data.course.instructorName)}</p>
                     </div>
                     <p className="text-sm leading-relaxed text-slate-600">{mentor?.bio || 'Mentor profile and course support information.'}</p>
                   </aside>

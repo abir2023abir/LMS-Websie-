@@ -7,7 +7,7 @@ import { currentProfile } from '@/lib/user-session';
 export const dynamic = 'force-dynamic';
 
 export async function GET() {
-  if (verifyAdminSession(cookies().get('admin_session')?.value)) {
+  if (verifyAdminSession((await cookies()).get('admin_session')?.value)) {
     return NextResponse.json({ success: true, admin: true, tabs: everyPanelTab() });
   }
   const profile = await currentProfile();

@@ -23,7 +23,7 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   const denied = await requireAdminWrite('Payments');
   if (denied) return denied;
-  const notAdmin = adminOnly('Only the admin can add, approve or change payments.');
+  const notAdmin = await adminOnly('Only the admin can add, approve or change payments.');
   if (notAdmin) return notAdmin;
   try {
     const type = request.headers.get('content-type') || '';

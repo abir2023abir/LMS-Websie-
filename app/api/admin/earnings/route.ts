@@ -12,7 +12,7 @@ export async function GET() {
 export async function POST(request: Request) {
   const denied = await requireAdminWrite('Earnings');
   if (denied) return denied;
-  const notAdmin = adminOnly('Only the admin can change earnings records.');
+  const notAdmin = await adminOnly('Only the admin can change earnings records.');
   if (notAdmin) return notAdmin;
   try {
     const body = await request.json();

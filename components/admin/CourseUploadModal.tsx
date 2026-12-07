@@ -91,7 +91,7 @@ export default function CourseUploadModal({
           title,
           description,
           instructorId: user?.uid || (asAdmin ? 'admin' : 'instructor-demo'),
-          instructorName: userProfile?.name || user?.displayName || (asAdmin ? 'Admin' : 'Teacher'),
+          instructorName: userProfile?.name || user?.displayName || (asAdmin ? 'Career Bridge Team' : 'Teacher'),
           price: Math.round(Number(price) / USD_TO_BDT) || 0,
           thumbnail: thumbnailUrl.trim() || 'https://images.unsplash.com/photo-1522202176988-66273c2fd55f?w=600&h=340&fit=crop',
           category,

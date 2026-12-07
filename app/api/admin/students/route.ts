@@ -41,7 +41,7 @@ export async function GET(request: Request) {
   if (denied) return denied;
   const id = new URL(request.url).searchParams.get('id') || '';
   if (!id) return NextResponse.json({ success: true, students: await studentList() });
-  if (!isAdminSession() && !(await studentList()).some((student) => student.id === id)) {
+  if (!(await isAdminSession()) && !(await studentList()).some((student) => student.id === id)) {
     return NextResponse.json({ success: false, message: 'This student is not in a course assigned to you.' }, { status: 403 });
   }
 
@@ -78,7 +78,7 @@ export async function POST(request: Request) {
   const denied = await requireAdminWrite('Students');
   if (denied) return denied;
   // Creating students, enrolling (which records payments), resetting passwords and switching accounts off stay with the admin.
-  if (!isAdminSession()) {
+  if (!(await isAdminSession())) {
     return NextResponse.json({ success: false, message: 'Only the admin can change student accounts or enrolments. You can view students in your courses.' }, { status: 403 });
   }
   try {

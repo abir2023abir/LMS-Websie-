@@ -12,14 +12,15 @@ import { BOOKKEEPING_NAV, MORE_INDUSTRIES, SELECTOR_INDUSTRIES, chosenSector } f
 
 export const dynamic = 'force-dynamic';
 
-type Props = { params: { slug: string } };
+type Props = { params: Promise<{ slug: string }> };
 
 async function findService(slug: string) {
   const content = await getBookkeepingContent();
   return { content, service: activeServices(content).find((item) => item.slug === slug) };
 }
 
-export async function generateMetadata({ params }: Props): Promise<Metadata> {
+export async function generateMetadata(props: Props): Promise<Metadata> {
+  const params = await props.params;
   const { service } = await findService(params.slug);
   if (!service) return { title: 'Bookkeeping — Career Bridge.Studio' };
   const { seo } = service;
@@ -33,7 +34,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 /** A service's "Read More": its details, then "Select your business industry" (client PDF page 56). */
-export default async function BookkeepingServicePage({ params }: Props) {
+export default async function BookkeepingServicePage(props: Props) {
+  const params = await props.params;
   const { content, service } = await findService(params.slug);
   // A service that was renamed, switched off or removed leads back to the list.
   if (!service) {

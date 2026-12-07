@@ -9,8 +9,8 @@ function denied(status: number, message: string) {
 }
 
 /** True when the request carries the admin cookie (not just a mentor account). */
-export function isAdminSession() {
-  return Boolean(verifyAdminSession(cookies().get('admin_session')?.value));
+export async function isAdminSession() {
+  return Boolean(verifyAdminSession((await cookies()).get('admin_session')?.value));
 }
 
 /**
@@ -20,7 +20,7 @@ export function isAdminSession() {
 export async function requireAdminWrite(tab?: string) {
   const blocked = await requireAdmin(tab);
   if (blocked) return blocked;
-  if (isAdminSession()) return null;
+  if (await isAdminSession()) return null;
   const profile = await currentProfile();
   if (profile?.mentor_level === 'assistant') {
     return denied(403, 'Assistant mentors can view this tool and reply to students, but cannot change anything here.');
@@ -30,7 +30,7 @@ export async function requireAdminWrite(tab?: string) {
 
 /** Admin cookie always passes. An instructor passes only for a tab the admin has opened. */
 export async function requireAdmin(tab?: string) {
-  if (verifyAdminSession(cookies().get('admin_session')?.value)) return null;
+  if (verifyAdminSession((await cookies()).get('admin_session')?.value)) return null;
   if (!tab) return denied(401, 'Unauthorized');
   const profile = await currentProfile();
   if (!profile || !profile.roles.includes('Instructor')) return denied(401, 'Unauthorized');

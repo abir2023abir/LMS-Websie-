@@ -33,7 +33,7 @@ export async function POST(request: Request) {
     if (role === 'Student' && (!phone || !/^\+?[\d\s().-]{7,20}$/.test(phone) || phone.replace(/\D/g, '').length < 7)) {
       return NextResponse.json({ success: false, message: 'Enter a valid phone number. It is required for student accounts.' }, { status: 400 });
     }
-    const adminSession = verifyAdminSession(cookies().get('admin_session')?.value);
+    const adminSession = verifyAdminSession((await cookies()).get('admin_session')?.value);
     if (role !== 'Student' && !adminSession) {
       return NextResponse.json(
         { success: false, message: 'Only student accounts can be created here. Staff accounts are set up by an administrator.' },

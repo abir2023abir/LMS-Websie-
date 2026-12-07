@@ -13,7 +13,7 @@ import { getCourseById } from '@/lib/course-client';
 import { getFallbackCourseData } from '@/lib/progress';
 import { featuredCourses } from '@/lib/data';
 import { applyCourseEdit, loadCourseEdits } from '@/lib/course-edits-client';
-import { takaFromUsd } from '@/lib/utils';
+import { instructorLabel, takaFromUsd } from '@/lib/utils';
 import { coursePoints } from '@/lib/course-overview';
 import CourseDiscussionTab from '@/components/course/CourseDiscussionTab';
 import CourseReviews from '@/components/course/CourseReviews';
@@ -227,7 +227,7 @@ export default function CourseDetailsPage() {
                 <InstructorAvatar instructorId={mentor?.id || course.instructorId} name={mentor?.name || course.instructorName} />
                 <div>
                   <div className="text-xs text-slate-500 font-semibold uppercase tracking-wider">Instructor</div>
-                  <div className="font-display font-bold text-base text-[#111827]">{mentor?.name || course.instructorName || 'Lead Academic Faculty'}</div>
+                  <div className="font-display font-bold text-base text-[#111827]">{mentor?.name || instructorLabel(course.instructorName, 'Lead Academic Faculty')}</div>
                   {mentor?.bio ? <p className="mt-1 text-xs leading-relaxed text-slate-600">{mentor.bio}</p> : !mentor && <div className="text-xs text-slate-500">Career Bridge.Studio Faculty</div>}
                 </div>
               </div>

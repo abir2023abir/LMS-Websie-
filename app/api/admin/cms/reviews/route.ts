@@ -27,7 +27,7 @@ export async function POST(request: Request) {
           name: review.name,
           email: review.studentEmail,
           text: String(body.text || ''),
-          from: isAdminSession() ? 'admin' : 'instructor',
+          from: (await isAdminSession()) ? 'admin' : 'instructor',
           courseId: review.courseId,
           courseTitle: review.courseTitle,
           topic: 'About your review',

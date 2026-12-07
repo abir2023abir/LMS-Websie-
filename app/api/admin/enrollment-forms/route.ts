@@ -6,7 +6,7 @@ export const dynamic = 'force-dynamic';
 
 // Personal and guardian details: admin only.
 export async function GET() {
-  const blocked = adminOnly();
+  const blocked = await adminOnly();
   if (blocked) return blocked;
   return NextResponse.json({ success: true, forms: await listEnrollmentForms() });
 }

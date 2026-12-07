@@ -8,12 +8,14 @@ import { getBlogArticleBySlug } from '@/lib/cms-db';
 
 export const dynamic = 'force-dynamic';
 
-export async function generateMetadata({ params }: { params: { slug: string } }): Promise<Metadata> {
+export async function generateMetadata(props: { params: Promise<{ slug: string }> }): Promise<Metadata> {
+  const params = await props.params;
   const article = await getBlogArticleBySlug(params.slug);
   return article ? { title: `${article.title} | Career Bridge.Studio`, description: article.excerpt } : { title: 'Article not found' };
 }
 
-export default async function LatestArticlePage({ params }: { params: { slug: string } }) {
+export default async function LatestArticlePage(props: { params: Promise<{ slug: string }> }) {
+  const params = await props.params;
   const article = await getBlogArticleBySlug(params.slug);
   if (!article) notFound();
 

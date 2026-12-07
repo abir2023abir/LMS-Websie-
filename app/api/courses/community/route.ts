@@ -16,7 +16,7 @@ async function viewerOf(courseId: string) {
   const [profile, staff] = await Promise.all([currentProfile(), staffIdentity()]);
   const enrolled = Boolean(profile?.roles.includes('Student') && (await getEnrollments(profile.id)).includes(courseId));
   const team = Boolean(staff && (staff.admin || inScope(await mentorCourseScope(), courseId)));
-  const canManage = Boolean(team && staff && (isAdminSession() || (!staff.admin && staff.level !== 'assistant')));
+  const canManage = Boolean(team && staff && ((await isAdminSession()) || (!staff.admin && staff.level !== 'assistant')));
   let author: { name: string; role: AuthorRole } | null = null;
   // Someone signed in as an enrolled student writes under their own name.
   if (enrolled && profile) author = { name: profile.name, role: 'Student' };

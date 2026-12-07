@@ -9,7 +9,7 @@ export const maxDuration = 60;
 const unauthorized = () => NextResponse.json({ success: false, message: 'Unauthorized' }, { status: 401 });
 
 async function answer(work: () => Promise<unknown>) {
-  if (!isAdminSession()) return unauthorized();
+  if (!(await isAdminSession())) return unauthorized();
   try {
     await work();
     return NextResponse.json({ success: true, installed: await installedDemoCourses() });

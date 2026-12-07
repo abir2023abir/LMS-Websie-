@@ -3,14 +3,16 @@ import { notFound } from 'next/navigation';
 import ServiceApplyView from '@/components/english/ServiceApplyView';
 import { getOffer, priceLabel, type Billing } from '@/lib/service-catalog';
 
-type Props = { params: { plan: string }; searchParams: { billing?: string } };
+type Props = { params: Promise<{ plan: string }>; searchParams: Promise<{ billing?: string }> };
 
 function billingOf(offerPeriod: string, raw?: string): Billing {
   if (offerPeriod === 'once') return 'once';
   return raw === 'year' ? 'year' : 'month';
 }
 
-export function generateMetadata({ params, searchParams }: Props): Metadata {
+export async function generateMetadata(props: Props): Promise<Metadata> {
+  const params = await props.params;
+  const searchParams = await props.searchParams;
   const offer = getOffer(params.plan);
   if (!offer) return { title: 'Service — Career Bridge.Studio' };
   const billing = billingOf(offer.period, searchParams.billing);
@@ -20,7 +22,9 @@ export function generateMetadata({ params, searchParams }: Props): Metadata {
   };
 }
 
-export default function ApplyServicePage({ params, searchParams }: Props) {
+export default async function ApplyServicePage(props: Props) {
+  const params = await props.params;
+  const searchParams = await props.searchParams;
   const offer = getOffer(params.plan);
   if (!offer) notFound();
   return <ServiceApplyView offer={offer} billing={billingOf(offer.period, searchParams.billing)} />;

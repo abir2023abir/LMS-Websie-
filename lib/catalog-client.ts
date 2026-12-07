@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { featuredCourses, type Course } from '@/lib/data';
 import { applyCourseEdit, useCourseEdits } from '@/lib/course-edits-client';
 import type { CourseType } from '@/types/course';
+import { instructorLabel } from '@/lib/utils';
 
 type StoredCourse = {
   id: string; title: string; description?: string; price?: number; originalPrice?: number; thumbnail?: string;
@@ -23,7 +24,7 @@ function toCatalogCourse(course: StoredCourse): CatalogCourse {
     slug: String(course.id),
     title: course.title || 'Course',
     description: course.description || '',
-    instructor: { name: course.instructorName || 'Career Bridge Team', avatar: '', title: '' },
+    instructor: { name: instructorLabel(course.instructorName), avatar: '', title: '' },
     thumbnail: course.thumbnail || FALLBACK_THUMB,
     category: course.category || 'Accounting',
     categoryColor: '',

@@ -6,18 +6,20 @@ import { currentProfile } from '@/lib/user-session';
 export const dynamic = 'force-dynamic';
 
 // One course by ID, for client pages (the course list is already public at /api/courses).
-export async function GET(_request: Request, { params }: { params: { id: string } }) {
+export async function GET(_request: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const course = await getCourseById(params.id);
   if (!course) return NextResponse.json({ success: false, message: 'Course not found.' }, { status: 404 });
   return NextResponse.json({ success: true, course });
 }
 
 // Admin only: remove a course.
-export async function DELETE(_request: Request, { params }: { params: { id: string } }) {
+export async function DELETE(_request: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const denied = await requireAdminWrite('Courses');
   if (denied) return denied;
   // An instructor may delete only a course they created; the admin may delete any.
-  if (!isAdminSession()) {
+  if (!(await isAdminSession())) {
     const [profile, course] = await Promise.all([currentProfile(), getCourseById(params.id)]);
     if (!profile || !course || course.instructorId !== profile.id) {
       return NextResponse.json({ success: false, message: 'Only the admin or the instructor who made this course can delete it.' }, { status: 403 });

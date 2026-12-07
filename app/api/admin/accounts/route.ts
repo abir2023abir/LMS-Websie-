@@ -45,7 +45,7 @@ export async function GET() {
 export async function POST(request: Request) {
   const denied = await requireAdmin('Accounts');
   if (denied) return denied;
-  const notAdmin = adminOnly('Only the admin can add, change or disable accounts.');
+  const notAdmin = await adminOnly('Only the admin can add, change or disable accounts.');
   if (notAdmin) return notAdmin;
   try {
     const body = await request.json();
@@ -85,7 +85,7 @@ export async function POST(request: Request) {
 export async function PATCH(request: Request) {
   const denied = await requireAdmin('Accounts');
   if (denied) return denied;
-  const notAdmin = adminOnly('Only the admin can add, change or disable accounts.');
+  const notAdmin = await adminOnly('Only the admin can add, change or disable accounts.');
   if (notAdmin) return notAdmin;
   try {
     const body = await request.json();

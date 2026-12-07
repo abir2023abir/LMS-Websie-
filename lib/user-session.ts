@@ -27,7 +27,7 @@ export function clearUserSession(response: NextResponse) {
 }
 
 export async function currentProfile(): Promise<Profile | null> {
-  const token = cookies().get(USER_COOKIE)?.value;
+  const token = (await cookies()).get(USER_COOKIE)?.value;
   if (!token || !BASE_SECRET) return null;
   try {
     const { uid } = jwt.verify(token, SECRET, { algorithms: ['HS256'] }) as { uid: string };
@@ -55,7 +55,7 @@ export type Staff = { admin: true; level: 'admin'; who: string } | { admin: fals
 
 // Admin (admin_session cookie) or a signed-in account with the mentor role.
 export async function staffIdentity(): Promise<Staff | null> {
-  if (verifyAdminSession(cookies().get('admin_session')?.value)) return { admin: true, level: 'admin', who: 'admin' };
+  if (verifyAdminSession((await cookies()).get('admin_session')?.value)) return { admin: true, level: 'admin', who: 'admin' };
   const profile = await currentProfile();
   if (!profile || !profile.roles.includes('Instructor')) return null;
   return { admin: false, level: profile.mentor_level || 'lead', who: profile.email, profile };

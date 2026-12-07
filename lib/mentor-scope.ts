@@ -10,7 +10,7 @@ import { currentProfile } from '@/lib/user-session';
  * or mentor assistant), plus courses they created. Returns null for the admin, who sees everything.
  */
 export async function mentorCourseScope(): Promise<Set<string> | null> {
-  if (isAdminSession()) return null;
+  if ((await isAdminSession())) return null;
   const profile = await currentProfile();
   if (!profile) return new Set();
   const email = profile.email.toLowerCase();
@@ -33,6 +33,6 @@ export async function courseAccessDenied(courseId: string) {
 }
 
 /** A 403 response unless the admin session is signed in (instructor permissions never reach this). */
-export function adminOnly(message = 'Only the admin can do this.') {
-  return isAdminSession() ? null : NextResponse.json({ success: false, message }, { status: 403 });
+export async function adminOnly(message = 'Only the admin can do this.') {
+  return (await isAdminSession()) ? null : NextResponse.json({ success: false, message }, { status: 403 });
 }

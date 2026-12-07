@@ -13,7 +13,7 @@ type Settings = {
   manualInstructions: string;
 };
 
-const manualRows: { id: ManualId; label: string; mark: JSX.Element }[] = [
+const manualRows: { id: ManualId; label: string; mark: React.JSX.Element }[] = [
   { id: 'bkash', label: 'bKash', mark: <BkashMark /> },
   { id: 'nagad', label: 'Nagad', mark: <NagadMark /> },
   { id: 'rocket', label: 'Rocket', mark: <RocketMark /> },
