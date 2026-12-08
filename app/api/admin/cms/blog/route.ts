@@ -4,6 +4,10 @@ import { requireAdmin, requireAdminWrite } from '@/lib/admin-guard';
 import { blogLengthError } from '@/lib/blog-limits';
 
 export async function GET() {
+  // The list includes drafts, so it is for staff only.
+  const denied = await requireAdmin('Landing Page CMS');
+  if (denied) return denied;
+
   try {
     const articles = await getBlogArticles();
     return NextResponse.json({ articles });
