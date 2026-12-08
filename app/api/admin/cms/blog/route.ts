@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getBlogArticles, createBlogArticle, updateBlogArticle, deleteBlogArticle } from '@/lib/cms-db';
 import { requireAdmin, requireAdminWrite } from '@/lib/admin-guard';
+import { blogLengthError } from '@/lib/blog-limits';
 
 export async function GET() {
   try {
@@ -21,6 +22,8 @@ export async function POST(request: NextRequest) {
     if (denied) return denied;
 
     const data = await request.json();
+    const problem = blogLengthError(data.title, data.excerpt);
+    if (problem) return NextResponse.json({ error: problem }, { status: 400 });
     const id = await createBlogArticle(data);
 
     return NextResponse.json({ success: true, id });
@@ -39,6 +42,8 @@ export async function PUT(request: NextRequest) {
     if (denied) return denied;
 
     const { id, ...data } = await request.json();
+    const problem = blogLengthError(data.title, data.excerpt);
+    if (problem) return NextResponse.json({ error: problem }, { status: 400 });
     const success = await updateBlogArticle(id, data);
 
     return NextResponse.json({ success });

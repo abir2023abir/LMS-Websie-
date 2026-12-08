@@ -191,6 +191,8 @@ export const bn: Record<string, string> = {
   'with a real bookkeeper.': 'একজন প্রকৃত বুককিপারের সাথে।',
   'No pressure, no commitments.': 'কোনো চাপ নেই, কোনো বাধ্যবাধকতা নেই।',
   'Booking': 'বুকিং',
+  'Related Service': 'সম্পর্কিত সার্ভিস',
+  'Related Articles': 'সম্পর্কিত লেখা',
   'IFRS-Aligned': 'IFRS অনুসরণে',
   'AICPA-Aligned': 'AICPA অনুসরণে',
   'GAAP-Aligned': 'GAAP অনুসরণে',

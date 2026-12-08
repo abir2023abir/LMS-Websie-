@@ -2,41 +2,56 @@
 
 import { useState, useEffect } from 'react';
 import { toast } from 'sonner';
-import { Plus, Trash2, Pencil, Star } from 'lucide-react';
-import AdminModal from '../AdminModal';
+import { ArrowLeft, Plus, Trash2, Pencil, Star } from 'lucide-react';
 import RichTextEditor from '../RichTextEditor';
 import type { BlogArticle } from '@/lib/cms-db';
+import { BLOG_DESCRIPTION_MAX, BLOG_TITLE_MAX, BLOG_TITLE_MIN, blogLengthError } from '@/lib/blog-limits';
+import { SERVICE_CATEGORIES } from '@/lib/bookkeeping-types';
 
-const categories = [
-  'Bookkeeping',
-  'Business Finance',
-  'Digital Skills',
-  'Career Tips',
-];
+const emptyForm = {
+  slug: '',
+  title: '',
+  excerpt: '',
+  content: '',
+  coverImage: '',
+  category: SERVICE_CATEGORIES[0],
+  serviceSlug: '',
+  authorName: '',
+  authorAvatar: '',
+  authorRole: '',
+  tags: '',
+  readTime: '5 min read',
+  isFeatured: false,
+};
+
+type ServiceOption = { slug: string; name: string; category: string };
+
+/** A link-safe address from the title; falls back for titles with no Latin letters. */
+const slugFrom = (value: string) =>
+  value.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || `article-${Date.now()}`;
 
 export default function BlogEditor() {
   const [loading, setLoading] = useState(true);
   const [articles, setArticles] = useState<BlogArticle[]>([]);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingArticle, setEditingArticle] = useState<BlogArticle | null>(null);
-  const [formData, setFormData] = useState({
-    slug: '',
-    title: '',
-    excerpt: '',
-    content: '',
-    coverImage: '',
-    category: 'Speaking & Fluency',
-    authorName: '',
-    authorAvatar: '',
-    authorRole: '',
-    tags: '',
-    readTime: '5 min read',
-    isFeatured: false,
-  });
+  const [formData, setFormData] = useState(emptyForm);
+  const [services, setServices] = useState<ServiceOption[]>([]);
+  const [saving, setSaving] = useState(false);
 
   useEffect(() => {
     fetchArticles();
+    fetch('/api/admin/cms/bookkeeping', { cache: 'no-store' })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => setServices(data?.content?.services ?? []))
+      .catch(() => toast.error('Could not load the services list'));
   }, []);
+
+  const closeForm = () => {
+    setIsModalOpen(false);
+    setEditingArticle(null);
+    setFormData(emptyForm);
+  };
 
   const fetchArticles = async () => {
     try {
@@ -53,14 +68,21 @@ export default function BlogEditor() {
   };
 
   const handleSave = async () => {
+    const problem = blogLengthError(formData.title, formData.excerpt);
+    if (problem) {
+      toast.error(problem);
+      return;
+    }
+    setSaving(true);
     try {
       const articleData = {
-        slug: formData.slug,
-        title: formData.title,
-        excerpt: formData.excerpt,
+        slug: formData.slug.trim() || slugFrom(formData.title),
+        title: formData.title.trim(),
+        excerpt: formData.excerpt.trim(),
         content: formData.content,
         coverImage: formData.coverImage,
         category: formData.category,
+        serviceSlug: formData.serviceSlug,
         author: {
           name: formData.authorName,
           avatar: formData.authorAvatar,
@@ -71,42 +93,24 @@ export default function BlogEditor() {
         isFeatured: formData.isFeatured,
         publishedAt: editingArticle?.publishedAt || new Date().toISOString(),
       };
-
-      if (editingArticle?.id) {
-        await fetch('/api/admin/cms/blog', {
-          method: 'PUT',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ id: editingArticle.id, ...articleData }),
-        });
-        toast.success('Article updated successfully!');
-      } else {
-        await fetch('/api/admin/cms/blog', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(articleData),
-        });
-        toast.success('Article created successfully!');
-      }
-      setIsModalOpen(false);
-      setEditingArticle(null);
-      setFormData({
-        slug: '',
-        title: '',
-        excerpt: '',
-        content: '',
-        coverImage: '',
-        category: 'Speaking & Fluency',
-        authorName: '',
-        authorAvatar: '',
-        authorRole: '',
-        tags: '',
-        readTime: '5 min read',
-        isFeatured: false,
+      const res = await fetch('/api/admin/cms/blog', {
+        method: editingArticle?.id ? 'PUT' : 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(editingArticle?.id ? { id: editingArticle.id, ...articleData } : articleData),
       });
+      if (!res.ok) {
+        const data = await res.json().catch(() => null);
+        toast.error(data?.error || 'Failed to save article');
+        return;
+      }
+      toast.success(editingArticle ? 'Article updated successfully!' : 'Article created successfully!');
+      closeForm();
       fetchArticles();
     } catch (error) {
       console.error('Error saving article:', error);
       toast.error('Failed to save article');
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -133,6 +137,7 @@ export default function BlogEditor() {
       content: article.content,
       coverImage: article.coverImage,
       category: article.category,
+      serviceSlug: article.serviceSlug || '',
       authorName: article.author.name,
       authorAvatar: article.author.avatar,
       authorRole: article.author.role,
@@ -141,10 +146,198 @@ export default function BlogEditor() {
       isFeatured: article.isFeatured,
     });
     setIsModalOpen(true);
+    window.scrollTo(0, 0);
   };
 
   if (loading) {
     return <div className="text-center py-12 text-slate-500">Loading…</div>;
+  }
+
+  if (isModalOpen) {
+    return (
+      <div className="space-y-4">
+        <div className="flex flex-wrap items-center gap-3">
+          <button type="button" onClick={closeForm} className="flex min-h-10 items-center gap-1.5 rounded-xl border border-slate-300 px-3 text-sm font-bold text-slate-700 hover:bg-slate-50">
+            <ArrowLeft className="h-4 w-4" />
+            All articles
+          </button>
+          <h3 className="font-display text-lg font-extrabold text-slate-900">{editingArticle ? 'Edit Article' : 'Add New Article'}</h3>
+        </div>
+        <div className="space-y-4 rounded-2xl border border-slate-200 bg-white p-4 sm:p-6">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div className="space-y-2">
+              <label className="block text-xs font-bold text-slate-500 uppercase">Slug</label>
+              <input
+                type="text"
+                value={formData.slug}
+                onChange={(e) => setFormData({ ...formData, slug: e.target.value })}
+                className="w-full px-4 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#FACC15]"
+              />
+            </div>
+            <div className="space-y-2">
+              <label className="block text-xs font-bold text-slate-500 uppercase">Category</label>
+              <select
+                value={formData.category}
+                onChange={(e) => setFormData({ ...formData, category: e.target.value })}
+                className="w-full px-4 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#FACC15]"
+              >
+                {[...new Set([...SERVICE_CATEGORIES, ...services.map((item) => item.category), formData.category])].map((cat) => (
+                  <option key={cat} value={cat}>
+                    {cat}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+
+          <div className="space-y-2">
+            <label className="block text-xs font-bold text-slate-500 uppercase">Related Service</label>
+            <select
+              value={formData.serviceSlug}
+              onChange={(e) => {
+                const service = services.find((item) => item.slug === e.target.value);
+                setFormData({ ...formData, serviceSlug: e.target.value, category: service?.category || formData.category });
+              }}
+              className="w-full px-4 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#FACC15]"
+            >
+              <option value="">No related service</option>
+              {services.map((service) => (
+                <option key={service.slug} value={service.slug}>
+                  {service.name}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="space-y-2">
+            <label className="block text-xs font-bold text-slate-500 uppercase">Title</label>
+            <input
+              type="text"
+              value={formData.title}
+              maxLength={BLOG_TITLE_MAX}
+              onChange={(e) => setFormData({ ...formData, title: e.target.value })}
+              className="w-full px-4 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#FACC15]"
+            />
+            <p className={`text-xs ${formData.title.trim().length < BLOG_TITLE_MIN ? 'text-red-600' : 'text-slate-500'}`}>
+              {formData.title.length}/{BLOG_TITLE_MAX} characters (at least {BLOG_TITLE_MIN})
+            </p>
+          </div>
+
+          <div className="space-y-2">
+            <label className="block text-xs font-bold text-slate-500 uppercase">Description</label>
+            <textarea
+              value={formData.excerpt}
+              maxLength={BLOG_DESCRIPTION_MAX}
+              onChange={(e) => setFormData({ ...formData, excerpt: e.target.value })}
+              rows={3}
+              className="w-full px-4 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#FACC15] resize-none"
+            />
+            <p className={`text-xs ${formData.excerpt.length > BLOG_DESCRIPTION_MAX ? 'text-red-600' : 'text-slate-500'}`}>
+              {formData.excerpt.length}/{BLOG_DESCRIPTION_MAX} characters
+            </p>
+          </div>
+
+          <div className="space-y-2">
+            <label className="block text-xs font-bold text-slate-500 uppercase">Content</label>
+            <RichTextEditor
+              content={formData.content}
+              onChange={(content) => setFormData({ ...formData, content })}
+              placeholder="Enter article content…"
+              minHeight="200px"
+            />
+          </div>
+
+          <div className="space-y-2">
+            <label className="block text-xs font-bold text-slate-500 uppercase">Cover Image URL</label>
+            <input
+              type="text"
+              value={formData.coverImage}
+              onChange={(e) => setFormData({ ...formData, coverImage: e.target.value })}
+              className="w-full px-4 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#FACC15]"
+            />
+          </div>
+
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+            <div className="space-y-2">
+              <label className="block text-xs font-bold text-slate-500 uppercase">Author Name</label>
+              <input
+                type="text"
+                value={formData.authorName}
+                onChange={(e) => setFormData({ ...formData, authorName: e.target.value })}
+                className="w-full px-4 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#FACC15]"
+              />
+            </div>
+            <div className="space-y-2">
+              <label className="block text-xs font-bold text-slate-500 uppercase">Author Role</label>
+              <input
+                type="text"
+                value={formData.authorRole}
+                onChange={(e) => setFormData({ ...formData, authorRole: e.target.value })}
+                className="w-full px-4 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#FACC15]"
+              />
+            </div>
+            <div className="space-y-2">
+              <label className="block text-xs font-bold text-slate-500 uppercase">Read Time</label>
+              <input
+                type="text"
+                value={formData.readTime}
+                onChange={(e) => setFormData({ ...formData, readTime: e.target.value })}
+                className="w-full px-4 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#FACC15]"
+              />
+            </div>
+          </div>
+
+          <div className="space-y-2">
+            <label className="block text-xs font-bold text-slate-500 uppercase">Author Avatar URL</label>
+            <input
+              type="text"
+              value={formData.authorAvatar}
+              onChange={(e) => setFormData({ ...formData, authorAvatar: e.target.value })}
+              className="w-full px-4 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#FACC15]"
+            />
+          </div>
+
+          <div className="space-y-2">
+            <label className="block text-xs font-bold text-slate-500 uppercase">Tags (comma-separated)</label>
+            <input
+              type="text"
+              value={formData.tags}
+              onChange={(e) => setFormData({ ...formData, tags: e.target.value })}
+              className="w-full px-4 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#FACC15]"
+            />
+          </div>
+
+          <div className="flex items-center gap-2">
+            <input
+              type="checkbox"
+              id="featured"
+              checked={formData.isFeatured}
+              onChange={(e) => setFormData({ ...formData, isFeatured: e.target.checked })}
+              className="w-4 h-4 rounded border-slate-300 text-[#FACC15] focus:ring-[#FACC15]"
+            />
+            <label htmlFor="featured" className="text-sm font-medium text-slate-700">
+              Featured Article
+            </label>
+          </div>
+
+          <div className="flex justify-end gap-3 pt-4">
+            <button
+              onClick={closeForm}
+              className="px-4 py-2 border border-slate-300 rounded-lg text-sm font-medium text-slate-700 hover:bg-slate-50 transition-colors"
+            >
+              Cancel
+            </button>
+            <button
+              onClick={handleSave}
+              disabled={saving}
+              className="px-4 py-2 bg-[#111827] text-white rounded-lg text-sm font-medium hover:bg-slate-800 transition-colors disabled:opacity-60"
+            >
+              {saving ? 'Saving…' : 'Save'}
+            </button>
+          </div>
+        </div>
+      </div>
+    );
   }
 
   return (
@@ -154,21 +347,9 @@ export default function BlogEditor() {
         <button
           onClick={() => {
             setEditingArticle(null);
-            setFormData({
-              slug: '',
-              title: '',
-              excerpt: '',
-              content: '',
-              coverImage: '',
-              category: 'Speaking & Fluency',
-              authorName: '',
-              authorAvatar: '',
-              authorRole: '',
-              tags: '',
-              readTime: '5 min read',
-              isFeatured: false,
-            });
+            setFormData(emptyForm);
             setIsModalOpen(true);
+            window.scrollTo(0, 0);
           }}
           className="flex shrink-0 items-center gap-1.5 rounded-xl bg-[#111827] px-4 py-2 text-sm font-bold text-white hover:bg-slate-800"
         >
@@ -230,192 +411,6 @@ export default function BlogEditor() {
         ))}
       </div>
 
-      {isModalOpen && (
-        <AdminModal
-          title={editingArticle ? 'Edit Article' : 'Add New Article'}
-          onClose={() => {
-            setIsModalOpen(false);
-            setEditingArticle(null);
-            setFormData({
-              slug: '',
-              title: '',
-              excerpt: '',
-              content: '',
-              coverImage: '',
-              category: 'Speaking & Fluency',
-              authorName: '',
-              authorAvatar: '',
-              authorRole: '',
-              tags: '',
-              readTime: '5 min read',
-              isFeatured: false,
-            });
-          }}
-        >
-          <div className="space-y-4 max-h-[70vh] overflow-y-auto">
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <div className="space-y-2">
-                <label className="block text-xs font-bold text-slate-500 uppercase">Slug</label>
-                <input
-                  type="text"
-                  value={formData.slug}
-                  onChange={(e) => setFormData({ ...formData, slug: e.target.value })}
-                  className="w-full px-4 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#FACC15]"
-                />
-              </div>
-              <div className="space-y-2">
-                <label className="block text-xs font-bold text-slate-500 uppercase">Category</label>
-                <select
-                  value={formData.category}
-                  onChange={(e) => setFormData({ ...formData, category: e.target.value })}
-                  className="w-full px-4 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#FACC15]"
-                >
-                  {categories.map((cat) => (
-                    <option key={cat} value={cat}>
-                      {cat}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            </div>
-
-            <div className="space-y-2">
-              <label className="block text-xs font-bold text-slate-500 uppercase">Title</label>
-              <input
-                type="text"
-                value={formData.title}
-                onChange={(e) => setFormData({ ...formData, title: e.target.value })}
-                className="w-full px-4 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#FACC15]"
-              />
-            </div>
-
-            <div className="space-y-2">
-              <label className="block text-xs font-bold text-slate-500 uppercase">Excerpt</label>
-              <textarea
-                value={formData.excerpt}
-                onChange={(e) => setFormData({ ...formData, excerpt: e.target.value })}
-                rows={3}
-                className="w-full px-4 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#FACC15] resize-none"
-              />
-            </div>
-
-            <div className="space-y-2">
-              <label className="block text-xs font-bold text-slate-500 uppercase">Content</label>
-              <RichTextEditor
-                content={formData.content}
-                onChange={(content) => setFormData({ ...formData, content })}
-                placeholder="Enter article content…"
-                minHeight="200px"
-              />
-            </div>
-
-            <div className="space-y-2">
-              <label className="block text-xs font-bold text-slate-500 uppercase">Cover Image URL</label>
-              <input
-                type="text"
-                value={formData.coverImage}
-                onChange={(e) => setFormData({ ...formData, coverImage: e.target.value })}
-                className="w-full px-4 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#FACC15]"
-              />
-            </div>
-
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-              <div className="space-y-2">
-                <label className="block text-xs font-bold text-slate-500 uppercase">Author Name</label>
-                <input
-                  type="text"
-                  value={formData.authorName}
-                  onChange={(e) => setFormData({ ...formData, authorName: e.target.value })}
-                  className="w-full px-4 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#FACC15]"
-                />
-              </div>
-              <div className="space-y-2">
-                <label className="block text-xs font-bold text-slate-500 uppercase">Author Role</label>
-                <input
-                  type="text"
-                  value={formData.authorRole}
-                  onChange={(e) => setFormData({ ...formData, authorRole: e.target.value })}
-                  className="w-full px-4 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#FACC15]"
-                />
-              </div>
-              <div className="space-y-2">
-                <label className="block text-xs font-bold text-slate-500 uppercase">Read Time</label>
-                <input
-                  type="text"
-                  value={formData.readTime}
-                  onChange={(e) => setFormData({ ...formData, readTime: e.target.value })}
-                  className="w-full px-4 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#FACC15]"
-                />
-              </div>
-            </div>
-
-            <div className="space-y-2">
-              <label className="block text-xs font-bold text-slate-500 uppercase">Author Avatar URL</label>
-              <input
-                type="text"
-                value={formData.authorAvatar}
-                onChange={(e) => setFormData({ ...formData, authorAvatar: e.target.value })}
-                className="w-full px-4 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#FACC15]"
-              />
-            </div>
-
-            <div className="space-y-2">
-              <label className="block text-xs font-bold text-slate-500 uppercase">Tags (comma-separated)</label>
-              <input
-                type="text"
-                value={formData.tags}
-                onChange={(e) => setFormData({ ...formData, tags: e.target.value })}
-                className="w-full px-4 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#FACC15]"
-              />
-            </div>
-
-            <div className="flex items-center gap-2">
-              <input
-                type="checkbox"
-                id="featured"
-                checked={formData.isFeatured}
-                onChange={(e) => setFormData({ ...formData, isFeatured: e.target.checked })}
-                className="w-4 h-4 rounded border-slate-300 text-[#FACC15] focus:ring-[#FACC15]"
-              />
-              <label htmlFor="featured" className="text-sm font-medium text-slate-700">
-                Featured Article
-              </label>
-            </div>
-
-            <div className="flex justify-end gap-3 pt-4">
-              <button
-                onClick={() => {
-                  setIsModalOpen(false);
-                  setEditingArticle(null);
-                  setFormData({
-                    slug: '',
-                    title: '',
-                    excerpt: '',
-                    content: '',
-                    coverImage: '',
-                    category: 'Speaking & Fluency',
-                    authorName: '',
-                    authorAvatar: '',
-                    authorRole: '',
-                    tags: '',
-                    readTime: '5 min read',
-                    isFeatured: false,
-                  });
-                }}
-                className="px-4 py-2 border border-slate-300 rounded-lg text-sm font-medium text-slate-700 hover:bg-slate-50 transition-colors"
-              >
-                Cancel
-              </button>
-              <button
-                onClick={handleSave}
-                className="px-4 py-2 bg-[#111827] text-white rounded-lg text-sm font-medium hover:bg-slate-800 transition-colors"
-              >
-                Save
-              </button>
-            </div>
-          </div>
-        </AdminModal>
-      )}
     </div>
   );
 }

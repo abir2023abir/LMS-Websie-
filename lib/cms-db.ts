@@ -19,6 +19,7 @@ async function localCreate<T extends { id?: string }>(name: string, defaults: T[
   cmsCache.delete(name);
   const id = localId(name);
   await kvSet(`cms-${name}`, [...(await localList(name, defaults)), { ...data, id, updatedAt: new Date().toISOString() }]);
+  cmsCache.delete(name); // the read above cached the list as it was before this write
   return id;
 }
 
@@ -27,6 +28,7 @@ async function localUpdate<T extends { id?: string }>(name: string, defaults: T[
   const list = await localList(name, defaults);
   if (!list.some((item) => item.id === id)) return false;
   await kvSet(`cms-${name}`, list.map((item) => (item.id === id ? { ...item, ...data, updatedAt: new Date().toISOString() } : item)));
+  cmsCache.delete(name);
   return true;
 }
 
@@ -34,6 +36,7 @@ async function localDelete<T extends { id?: string }>(name: string, defaults: T[
   cmsCache.delete(name);
   const list = await localList(name, defaults);
   await kvSet(`cms-${name}`, list.filter((item) => item.id !== id));
+  cmsCache.delete(name);
   return true;
 }
 
@@ -187,6 +190,8 @@ export type BlogArticle = {
   content: string;
   coverImage: string;
   category: string;
+  /** Slug of the bookkeeping service this article is about. */
+  serviceSlug?: string;
   author: {
     name: string;
     avatar: string;

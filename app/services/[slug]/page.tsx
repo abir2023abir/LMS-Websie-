@@ -7,6 +7,7 @@ import EnglishFooter from '@/components/english/EnglishFooter';
 import ServiceIconView from '@/components/bookkeeping/ServiceIconView';
 import { INDUSTRY_ICONS } from '@/components/bookkeeping/industry/PicturePanel';
 import { getBookkeepingContent } from '@/lib/bookkeeping-content';
+import { getBlogArticles } from '@/lib/cms-db';
 import { activeServices, INDUSTRY_AVAILABILITY } from '@/lib/bookkeeping-types';
 import { BOOKKEEPING_NAV, MORE_INDUSTRIES, SELECTOR_INDUSTRIES, chosenSector } from '@/lib/bookkeeping/shared';
 
@@ -42,6 +43,8 @@ export default async function BookkeepingServicePage(props: Props) {
     if (!/^[a-z0-9-]+$/.test(params.slug)) notFound();
     redirect('/bookkeeping#pricing');
   }
+
+  const articles = (await getBlogArticles()).filter((item) => item.serviceSlug === service.slug && item.title && item.slug).slice(0, 4);
 
   // "Other Industries is always available."
   const offered = SELECTOR_INDUSTRIES.filter((item) => item.label === 'Other Industries' || item.availability.some((name) => service.industries.includes(name)));
@@ -139,6 +142,23 @@ export default async function BookkeepingServicePage(props: Props) {
             )}
           </div>
         </section>
+        {articles.length > 0 && (
+          <section className="bg-white px-4 py-8 sm:px-6 sm:py-14">
+            <div className="mx-auto max-w-5xl">
+              <h2 className="text-center font-display text-2xl font-extrabold tracking-tight sm:text-4xl">Related Articles</h2>
+              <ul className="mt-5 grid grid-cols-2 gap-2.5 sm:mt-10 sm:gap-4">
+                {articles.map((article) => (
+                  <li key={article.slug}>
+                    <Link href={`/latest/${article.slug}`} className="flex h-full flex-col gap-1.5 rounded-2xl border border-slate-200 bg-[#f5f7fa] p-3 hover:border-[#FACC15] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#FACC15] sm:rounded-3xl sm:p-6">
+                      <span className="font-display text-xs font-extrabold leading-snug [overflow-wrap:anywhere] sm:text-lg">{article.title}</span>
+                      <span className="line-clamp-3 text-xs text-slate-600 sm:text-sm">{article.excerpt}</span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </section>
+        )}
       </main>
       <EnglishFooter />
     </div>
