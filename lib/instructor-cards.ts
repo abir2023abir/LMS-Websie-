@@ -1,4 +1,4 @@
-import { kvGet, kvSet } from '@/lib/kv-store';
+import { kvGet, kvMapSet } from '@/lib/kv-store';
 
 /** Extra instructor details. Kept beside the account so the profile table does not need new columns. */
 const KEY = 'instructor-cards';
@@ -39,10 +39,9 @@ export async function getCard(profileId: string): Promise<InstructorCard> {
 }
 
 export async function saveCard(profileId: string, input: Partial<InstructorCard>) {
-  const all = await listCards();
-  all[profileId] = cleanCard(input);
-  await kvSet(KEY, all);
-  return all[profileId];
+  const card = cleanCard(input);
+  await kvMapSet(KEY, profileId, card);
+  return card;
 }
 
 export { empty as emptyCard };

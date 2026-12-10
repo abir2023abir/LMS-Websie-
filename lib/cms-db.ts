@@ -1,4 +1,4 @@
-import { kvGet, kvSet } from '@/lib/kv-store';
+import { kvGet, kvSet, kvUpdate } from '@/lib/kv-store';
 
 // CMS content is kept with kv-store (Supabase app_kv on Vercel, a local file in development).
 const localId = (prefix: string) => `${prefix}-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
@@ -6,37 +6,41 @@ const localId = (prefix: string) => `${prefix}-${Date.now().toString(36)}${Math.
 const CMS_TTL = 60_000;
 const cmsCache = new Map<string, { at: number; value: unknown }>();
 
+const withIds = <T extends { id?: string }>(name: string, defaults: T[]) => defaults.map((item, index) => ({ ...item, id: item.id || `${name}-${index + 1}` }));
+
 async function localList<T extends { id?: string }>(name: string, defaults: T[]): Promise<T[]> {
   const hit = cmsCache.get(name);
   if (hit && Date.now() - hit.at < CMS_TTL) return hit.value as T[];
   const saved = await kvGet<T[] | null>(`cms-${name}`, null);
-  const value = saved ?? defaults.map((item, index) => ({ ...item, id: item.id || `${name}-${index + 1}` }));
+  const value = saved ?? withIds(name, defaults);
   cmsCache.set(name, { at: Date.now(), value });
   return value;
 }
 
-async function localCreate<T extends { id?: string }>(name: string, defaults: T[], data: T): Promise<string> {
+/** Changes the saved list safely (two editors saving together both keep their change). */
+async function changeList<T extends { id?: string }>(name: string, defaults: T[], change: (list: T[]) => T[] | undefined) {
   cmsCache.delete(name);
+  await kvUpdate<T[]>(`cms-${name}`, withIds(name, defaults), (list) => change(Array.isArray(list) ? list : withIds(name, defaults)));
+  cmsCache.delete(name);
+}
+
+async function localCreate<T extends { id?: string }>(name: string, defaults: T[], data: T): Promise<string> {
   const id = localId(name);
-  await kvSet(`cms-${name}`, [...(await localList(name, defaults)), { ...data, id, updatedAt: new Date().toISOString() }]);
-  cmsCache.delete(name); // the read above cached the list as it was before this write
+  await changeList<T>(name, defaults, (list) => [...list, { ...data, id, updatedAt: new Date().toISOString() }]);
   return id;
 }
 
 async function localUpdate<T extends { id?: string }>(name: string, defaults: T[], id: string, data: Partial<T>): Promise<boolean> {
-  cmsCache.delete(name);
-  const list = await localList(name, defaults);
-  if (!list.some((item) => item.id === id)) return false;
-  await kvSet(`cms-${name}`, list.map((item) => (item.id === id ? { ...item, ...data, updatedAt: new Date().toISOString() } : item)));
-  cmsCache.delete(name);
-  return true;
+  let found = false;
+  await changeList<T>(name, defaults, (list) => {
+    found = list.some((item) => item.id === id);
+    return found ? list.map((item) => (item.id === id ? { ...item, ...data, updatedAt: new Date().toISOString() } : item)) : undefined;
+  });
+  return found;
 }
 
 async function localDelete<T extends { id?: string }>(name: string, defaults: T[], id: string): Promise<boolean> {
-  cmsCache.delete(name);
-  const list = await localList(name, defaults);
-  await kvSet(`cms-${name}`, list.filter((item) => item.id !== id));
-  cmsCache.delete(name);
+  await changeList<T>(name, defaults, (list) => (list.some((item) => item.id === id) ? list.filter((item) => item.id !== id) : undefined));
   return true;
 }
 

@@ -1,4 +1,4 @@
-import { kvGet, kvSet } from '@/lib/kv-store';
+import { kvGet, kvMapSet } from '@/lib/kv-store';
 
 /**
  * Instructor profile photos. Each one is a small picture (resized in the browser) kept as a
@@ -23,9 +23,5 @@ export async function getPhoto(profileId: string): Promise<string | null> {
 }
 
 export async function setPhoto(profileId: string, photo: string | null) {
-  const all = await kvGet<Photos>(KEY, {});
-  const next = { ...all };
-  if (photo) next[profileId] = photo;
-  else delete next[profileId];
-  await kvSet(KEY, next);
+  await kvMapSet(KEY, profileId, photo || null);
 }

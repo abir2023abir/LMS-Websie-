@@ -1,4 +1,4 @@
-import { kvGet, kvSet } from '@/lib/kv-store';
+import { kvGet, kvUpdate } from '@/lib/kv-store';
 
 // Extra admin-managed details for student accounts (the login itself lives in profiles).
 export type StudentStatus = 'Active' | 'Paused' | 'Completed' | 'Dropped';
@@ -38,32 +38,35 @@ const clean = (value: unknown, max = 200) => String(value ?? '').trim().slice(0,
 
 /** Saves details for one student, giving them a student code the first time. */
 export async function saveStudentDetails(studentId: string, input: Partial<StudentDetails>) {
-  const all = await allStudentDetails();
-  const current = all[studentId] || emptyDetails();
-  let studentCode = current.studentCode;
-  if (!studentCode) {
-    const highest = Object.values(all).reduce((max, item) => Math.max(max, Number(item.studentCode?.split('-').pop()) || 0), 0);
-    studentCode = `CBS-STU-${String(highest + 1).padStart(4, '0')}`;
-  }
-  const dob = clean(input.dateOfBirth ?? current.dateOfBirth, 10);
-  const next: StudentDetails = {
-    studentCode,
-    dateOfBirth: /^\d{4}-\d{2}-\d{2}$/.test(dob) ? dob : '',
-    gender: (['Male', 'Female', 'Other'] as const).includes(input.gender as 'Male') ? (input.gender as StudentDetails['gender']) : input.gender === '' ? '' : current.gender,
-    address: clean(input.address ?? current.address, 300),
-    city: clean(input.city ?? current.city, 80),
-    institution: clean(input.institution ?? current.institution),
-    educationLevel: clean(input.educationLevel ?? current.educationLevel, 80),
-    occupation: clean(input.occupation ?? current.occupation, 120),
-    guardianName: clean(input.guardianName ?? current.guardianName, 120),
-    guardianRelation: clean(input.guardianRelation ?? current.guardianRelation, 40),
-    guardianPhone: clean(input.guardianPhone ?? current.guardianPhone, 20),
-    guardianEmail: clean(input.guardianEmail ?? current.guardianEmail, 120),
-    status: STATUSES.includes(input.status as StudentStatus) ? (input.status as StudentStatus) : current.status,
-    source: clean(input.source ?? current.source, 60),
-    notes: clean(input.notes ?? current.notes, 3000),
-    updatedAt: new Date().toISOString(),
-  };
-  await kvSet(KEY, { ...all, [studentId]: next });
+  let next!: StudentDetails;
+  // Read and saved together, so two new students never get the same code.
+  await kvUpdate<Record<string, StudentDetails>>(KEY, {}, (all) => {
+    const current = all[studentId] || emptyDetails();
+    let studentCode = current.studentCode;
+    if (!studentCode) {
+      const highest = Object.values(all).reduce((max, item) => Math.max(max, Number(item.studentCode?.split('-').pop()) || 0), 0);
+      studentCode = `CBS-STU-${String(highest + 1).padStart(4, '0')}`;
+    }
+    const dob = clean(input.dateOfBirth ?? current.dateOfBirth, 10);
+    next = {
+      studentCode,
+      dateOfBirth: /^\d{4}-\d{2}-\d{2}$/.test(dob) ? dob : '',
+      gender: (['Male', 'Female', 'Other'] as const).includes(input.gender as 'Male') ? (input.gender as StudentDetails['gender']) : input.gender === '' ? '' : current.gender,
+      address: clean(input.address ?? current.address, 300),
+      city: clean(input.city ?? current.city, 80),
+      institution: clean(input.institution ?? current.institution),
+      educationLevel: clean(input.educationLevel ?? current.educationLevel, 80),
+      occupation: clean(input.occupation ?? current.occupation, 120),
+      guardianName: clean(input.guardianName ?? current.guardianName, 120),
+      guardianRelation: clean(input.guardianRelation ?? current.guardianRelation, 40),
+      guardianPhone: clean(input.guardianPhone ?? current.guardianPhone, 20),
+      guardianEmail: clean(input.guardianEmail ?? current.guardianEmail, 120),
+      status: STATUSES.includes(input.status as StudentStatus) ? (input.status as StudentStatus) : current.status,
+      source: clean(input.source ?? current.source, 60),
+      notes: clean(input.notes ?? current.notes, 3000),
+      updatedAt: new Date().toISOString(),
+    };
+    return { ...all, [studentId]: next };
+  });
   return next;
 }

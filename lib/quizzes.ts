@@ -1,4 +1,5 @@
-import { kvGet, kvSet } from '@/lib/kv-store';
+import { kvGet, kvSet, kvUpdate } from '@/lib/kv-store';
+import { defineCollection } from '@/lib/records';
 
 // Lesson quizzes: every quiz belongs to one course → module → lesson.
 export type QuizQuestion = {
@@ -56,13 +57,20 @@ export type QuizAttempt = {
 
 const QUIZZES_KEY = 'lesson-quizzes';
 const ATTEMPTS_KEY = 'quiz-attempts';
+const attempts = defineCollection<QuizAttempt>({
+  name: 'quiz-attempts', blobKey: ATTEMPTS_KEY, order: 'newest-first',
+  studentId: (attempt) => attempt.studentId, courseId: (attempt) => attempt.courseId,
+});
 const uid = (prefix: string) => `${prefix}-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 
 const numberOf = (quiz: LessonQuiz) => Number((quiz.number || '').replace(/\D/g, '')) || 0;
 const asNumber = (value: number) => `QZ-${String(value).padStart(5, '0')}`;
 
 export async function listQuizzes(): Promise<LessonQuiz[]> {
-  const list = await kvGet<LessonQuiz[]>(QUIZZES_KEY, []);
+  return withNumbers(await kvGet<LessonQuiz[]>(QUIZZES_KEY, []));
+}
+
+function withNumbers(list: LessonQuiz[]): LessonQuiz[] {
   if (!Array.isArray(list)) return [];
   // Quizzes made before numbering get the next numbers, oldest first; they are kept on the next save.
   let last = list.reduce((max, quiz) => Math.max(max, numberOf(quiz)), 0);
@@ -104,37 +112,41 @@ export async function saveQuiz(input: Partial<LessonQuiz>): Promise<LessonQuiz> 
   }).filter((question) => question.prompt && question.choices.length >= 2);
   if (questions.length === 0) throw new Error('Add at least one question with two or more answer choices.');
 
-  const list = await listQuizzes();
-  const existing = input.id ? list.find((quiz) => quiz.id === input.id) : undefined;
-  const now = new Date().toISOString();
-  const quiz: LessonQuiz = {
-    id: existing?.id || uid('quiz'),
-    courseId: String(input.courseId),
-    courseTitle: clean(input.courseTitle, 200),
-    moduleId: String(input.moduleId),
-    moduleTitle: clean(input.moduleTitle, 200),
-    lessonId: String(input.lessonId),
-    lessonTitle: clean(input.lessonTitle, 200),
-    title,
-    passMark: Math.min(100, Math.max(0, Math.round(Number(input.passMark ?? 70)))),
-    maxAttempts: Math.min(50, Math.max(0, Math.round(Number(input.maxAttempts ?? 0)))),
-    published: Boolean(input.published),
-    questions,
-    number: existing?.number || asNumber(list.reduce((max, item) => Math.max(max, numberOf(item)), 0) + 1),
-    marksPerQuestion: within(input.marksPerQuestion, 0.25, 100, 1),
-    negativeMarks: within(input.negativeMarks, 0, 100, 0),
-    showAnswers: input.showAnswers !== false,
-    timeLimitMinutes: Math.round(within(input.timeLimitMinutes, 0, 600, 0)),
-    availableFrom: Number.isFinite(Date.parse(String(input.availableFrom || ''))) ? new Date(String(input.availableFrom)).toISOString() : '',
-    createdAt: existing?.createdAt || now,
-    updatedAt: now,
-  };
-  await kvSet(QUIZZES_KEY, existing ? list.map((item) => (item.id === quiz.id ? quiz : item)) : [quiz, ...list]);
+  let quiz!: LessonQuiz;
+  const newId = uid('quiz');
+  await kvUpdate<LessonQuiz[]>(QUIZZES_KEY, [], (saved) => {
+    const list = withNumbers(saved);
+    const existing = input.id ? list.find((item) => item.id === input.id) : undefined;
+    const now = new Date().toISOString();
+    quiz = {
+      id: existing?.id || newId,
+      courseId: String(input.courseId),
+      courseTitle: clean(input.courseTitle, 200),
+      moduleId: String(input.moduleId),
+      moduleTitle: clean(input.moduleTitle, 200),
+      lessonId: String(input.lessonId),
+      lessonTitle: clean(input.lessonTitle, 200),
+      title,
+      passMark: Math.min(100, Math.max(0, Math.round(Number(input.passMark ?? 70)))),
+      maxAttempts: Math.min(50, Math.max(0, Math.round(Number(input.maxAttempts ?? 0)))),
+      published: Boolean(input.published),
+      questions,
+      number: existing?.number || asNumber(list.reduce((max, item) => Math.max(max, numberOf(item)), 0) + 1),
+      marksPerQuestion: within(input.marksPerQuestion, 0.25, 100, 1),
+      negativeMarks: within(input.negativeMarks, 0, 100, 0),
+      showAnswers: input.showAnswers !== false,
+      timeLimitMinutes: Math.round(within(input.timeLimitMinutes, 0, 600, 0)),
+      availableFrom: Number.isFinite(Date.parse(String(input.availableFrom || ''))) ? new Date(String(input.availableFrom)).toISOString() : '',
+      createdAt: existing?.createdAt || now,
+      updatedAt: now,
+    };
+    return existing ? list.map((item) => (item.id === quiz.id ? quiz : item)) : [quiz, ...list];
+  });
   return quiz;
 }
 
 export async function deleteQuiz(id: string) {
-  await kvSet(QUIZZES_KEY, (await listQuizzes()).filter((quiz) => quiz.id !== id));
+  await kvUpdate<LessonQuiz[]>(QUIZZES_KEY, [], (list) => (Array.isArray(list) ? list : []).filter((quiz) => quiz.id !== id));
 }
 
 export const notYetAvailable = (quiz: LessonQuiz, now = Date.now()) => Boolean(quiz.availableFrom) && Date.parse(quiz.availableFrom!) > now;
@@ -168,17 +180,26 @@ const STARTS_KEY = 'quiz-starts'; // "studentId:quizId" → ISO start of the run
 export const SUBMIT_GRACE_MS = 30000;
 
 const startKey = (studentId: string, quizId: string) => `${studentId}:${quizId}`;
+/** Each running attempt has its own key, so students starting at the same moment never touch the same value. */
+const ownStartKey = (studentId: string, quizId: string) => `quiz-start:${startKey(studentId, quizId)}`;
+/** Starts saved before each attempt had its own key, all in one map. */
 const readStarts = async () => (await kvGet<Record<string, string>>(STARTS_KEY, {})) || {};
 
 export async function startedAt(studentId: string, quizId: string) {
+  const own = await kvGet<string | null>(ownStartKey(studentId, quizId), null);
+  if (own) return Date.parse(own) || 0;
   return Date.parse((await readStarts())[startKey(studentId, quizId)] || '') || 0;
 }
 
 export async function setStart(studentId: string, quizId: string, at: number | null) {
-  const all = await readStarts();
-  if (at === null) delete all[startKey(studentId, quizId)];
-  else all[startKey(studentId, quizId)] = new Date(at).toISOString();
-  await kvSet(STARTS_KEY, all);
+  await kvSet(ownStartKey(studentId, quizId), at === null ? null : new Date(at).toISOString());
+  if (at === null && (await readStarts())[startKey(studentId, quizId)]) {
+    await kvUpdate<Record<string, string>>(STARTS_KEY, {}, (all) => {
+      if (!all?.[startKey(studentId, quizId)]) return undefined;
+      delete all[startKey(studentId, quizId)];
+      return all;
+    });
+  }
 }
 
 export const endsAt = (quiz: LessonQuiz, start: number) => start + (quiz.timeLimitMinutes || 0) * 60000;
@@ -192,9 +213,7 @@ export async function closeExpiredStart(quiz: LessonQuiz, studentId: string) {
 }
 
 export async function listAttempts(studentId?: string): Promise<QuizAttempt[]> {
-  const list = await kvGet<QuizAttempt[]>(ATTEMPTS_KEY, []);
-  const all = Array.isArray(list) ? list : [];
-  return studentId ? all.filter((attempt) => attempt.studentId === studentId) : all;
+  return attempts.list(studentId ? { studentId } : undefined);
 }
 
 /** Marks a submission on the server and records the attempt. */
@@ -214,6 +233,6 @@ export async function gradeQuiz(quiz: LessonQuiz, studentId: string, answers: Re
     id: uid('attempt'), quizId: quiz.id, courseId: quiz.courseId, lessonId: quiz.lessonId, studentId,
     correct, total, percent, passed: percent >= quiz.passMark, score, maxScore, at: new Date().toISOString(),
   };
-  await kvSet(ATTEMPTS_KEY, [attempt, ...(await listAttempts())].slice(0, 5000));
+  await attempts.put(attempt);
   return { attempt, results };
 }

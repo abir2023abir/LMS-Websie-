@@ -1,4 +1,4 @@
-import { kvGet, kvSet } from '@/lib/kv-store';
+import { kvGet, kvUpdate } from '@/lib/kv-store';
 import { enrollmentWindow, validateTimelineDates, type TimelineDates } from '@/lib/timeline-math';
 
 /*
@@ -51,14 +51,16 @@ export async function saveTimeline(courseId: string, input: TimelineInput) {
     lastCounting: new Date(dates.lastCounting).toISOString(),
     courseEnding: new Date(dates.courseEnding).toISOString(),
   };
-  await kvSet(TIMELINES_KEY, { ...(await listTimelines()), [courseId]: clean });
+  await kvUpdate<Record<string, TimelineInput>>(TIMELINES_KEY, {}, (all) => ({ ...all, [courseId]: clean }));
   return clean;
 }
 
 export async function clearTimeline(courseId: string) {
-  const all = await listTimelines();
-  delete all[courseId];
-  await kvSet(TIMELINES_KEY, all);
+  await kvUpdate<Record<string, TimelineInput>>(TIMELINES_KEY, {}, (all) => {
+    if (!all?.[courseId]) return undefined;
+    delete all[courseId];
+    return all;
+  });
 }
 
 /** A message when new students cannot enroll right now, '' when enrollment is open (or no timeline is set). */
@@ -78,19 +80,24 @@ export async function enrollmentClosedReason(courseId: string, now = Date.now())
 
 /** When the student really enrolled (server time). Older enrollments fall back to the approved payment. */
 export async function enrollmentDate(studentId: string, courseId: string): Promise<number> {
+  const { getEnrollment, paymentsOf, setEnrollmentDate } = await import('@/lib/payments');
+  const row = await getEnrollment(studentId, courseId);
+  const rowAt = Date.parse(row?.at || '');
+  if (Number.isFinite(rowAt)) return rowAt;
   const single = await kvGet<string | null>(`enroll-at:${studentId}:${courseId}`, null);
   const singleAt = Date.parse(single || '');
   if (Number.isFinite(singleAt)) return singleAt;
   const all = await kvGet<Record<string, Record<string, string>>>(ENROLL_DATES_KEY, {});
   const saved = Date.parse(all[studentId]?.[courseId] || '');
   if (Number.isFinite(saved)) return saved;
-  const { listPayments } = await import('@/lib/payments');
-  const payment = (await listPayments())
-    .filter((item) => item.studentId === studentId && item.courseId === courseId && (item.status === 'paid' || item.status === 'approved'))
+  const payment = (await paymentsOf(studentId))
+    .filter((item) => item.courseId === courseId && (item.status === 'paid' || item.status === 'approved'))
     .sort((a, b) => a.updatedAt.localeCompare(b.updatedAt))[0];
   const found = Date.parse(payment?.updatedAt || '');
   const at = Number.isFinite(found) ? found : Date.now();
-  await kvSet(ENROLL_DATES_KEY, { ...all, [studentId]: { ...all[studentId], [courseId]: new Date(at).toISOString() } });
+  const iso = new Date(at).toISOString();
+  if (row) await setEnrollmentDate(studentId, courseId, iso);
+  else await kvUpdate<Record<string, Record<string, string>>>(ENROLL_DATES_KEY, {}, (dates) => ({ ...dates, [studentId]: { ...dates[studentId], [courseId]: iso } }));
   return at;
 }
 
@@ -107,10 +114,14 @@ export async function extendCourseEnding(studentId: string, courseId: string, da
   const timeline = await timelineFor(studentId, courseId, lessonDays);
   if (!timeline) throw new Error('This course has no timeline yet.');
   const add = Math.max(1, Math.min(365, Math.round(Number(days) || 0)));
-  const base = Math.max(timeline.dates.courseEnding, await endingOverride(studentId, courseId), Date.now());
-  const next = new Date(base + add * 86400000).toISOString();
-  const all = await kvGet<Record<string, Record<string, string>>>(EXTENSIONS_KEY, {});
-  await kvSet(EXTENSIONS_KEY, { ...all, [studentId]: { ...all[studentId], [courseId]: next } });
+  let next = '';
+  // Counted from the ending saved at this moment, so two extensions granted together both count.
+  await kvUpdate<Record<string, Record<string, string>>>(EXTENSIONS_KEY, {}, (all) => {
+    const saved = Date.parse(all[studentId]?.[courseId] || '');
+    const base = Math.max(timeline.dates.courseEnding, Number.isFinite(saved) ? saved : 0, Date.now());
+    next = new Date(base + add * 86400000).toISOString();
+    return { ...all, [studentId]: { ...all[studentId], [courseId]: next } };
+  });
   return next;
 }
 
@@ -130,10 +141,11 @@ export async function saveDayPlan(courseId: string, accessDays: number) {
   if (!courseId) throw new Error('Pick a course.');
   const days = Math.round(Number(accessDays) || 0);
   if (days < 0 || days > 3650) throw new Error('Course length must be between 1 and 3650 days.');
-  const all = await listDayPlans();
-  if (days === 0) delete all[courseId];
-  else all[courseId] = { accessDays: days };
-  await kvSet(DAY_PLANS_KEY, all);
+  await kvUpdate<Record<string, DayPlan>>(DAY_PLANS_KEY, {}, (all) => {
+    if (days === 0) delete all[courseId];
+    else all[courseId] = { accessDays: days };
+    return all;
+  });
   if (days > 0) await clearTimeline(courseId);
   return days ? { accessDays: days } : null;
 }
