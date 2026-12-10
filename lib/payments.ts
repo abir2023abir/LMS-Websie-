@@ -1,4 +1,11 @@
 import { kvGet, kvSet } from '@/lib/kv-store';
+import {
+  DuplicateTransactionError, dbAllEnrollments, dbDeletePayment, dbEnroll, dbEnrolledAt, dbEnrollmentCount,
+  dbInsertPayment, dbListPayments, dbPaymentById, dbPaymentByTransaction, dbPendingPayments, dbRevoke,
+  dbStudentCourses, dbUpdatePayment, paymentTablesReady,
+} from '@/lib/payments-db';
+
+export { DuplicateTransactionError };
 
 /* ─────────────────────────────────────────────
    Payment settings (admin → Payments)
@@ -90,7 +97,10 @@ const PAYMENTS_KEY = 'payments';
 
 const uid = (prefix: string) => `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
 
+// With supabase/payments_enrollments.sql run, every payment is its own row in the `payments`
+// table. Before that (and in local development without Supabase) they are one list in app_kv.
 export async function listPayments(): Promise<PaymentRecord[]> {
+  if (await paymentTablesReady()) return dbListPayments();
   const list = await kvGet<PaymentRecord[]>(PAYMENTS_KEY, []);
   return Array.isArray(list) ? list : [];
 }
@@ -103,11 +113,24 @@ export async function findPayment(predicate: (payment: PaymentRecord) => boolean
   return (await listPayments()).find(predicate) || null;
 }
 
+/** The payment with this Transaction ID from this source, looked up directly. */
+export async function findPaymentByTransaction(source: PaymentRecord['source'], transactionId: string) {
+  if (await paymentTablesReady()) return dbPaymentByTransaction(source, transactionId);
+  return findPayment((payment) => payment.source === source && payment.transactionId === transactionId);
+}
+
+/** A student's payments that still wait for confirmation. */
+export async function pendingPaymentsOf(studentId: string) {
+  if (await paymentTablesReady()) return dbPendingPayments(studentId);
+  return (await listPayments()).filter((payment) => payment.studentId === studentId && payment.status === 'pending');
+}
+
 const grantsAccess = (status: PaymentStatus) => status === 'paid' || status === 'approved';
 
 export async function savePayment(input: Partial<PaymentRecord> & { studentName: string; courseTitle: string }): Promise<PaymentRecord> {
-  const list = await listPayments();
-  const existing = input.id ? list.find((item) => item.id === input.id) : undefined;
+  const tables = await paymentTablesReady();
+  const list = tables ? [] : await listPayments();
+  const existing = input.id ? (tables ? await dbPaymentById(input.id) : list.find((item) => item.id === input.id)) || undefined : undefined;
   const now = new Date().toISOString();
   const source = input.source || existing?.source || 'manual';
   const record: PaymentRecord = {
@@ -128,22 +151,33 @@ export async function savePayment(input: Partial<PaymentRecord> & { studentName:
     updatedAt: now,
   };
   if (!record.studentName || !record.courseTitle) throw new Error('Student and course are required.');
-  await writePayments(existing ? list.map((item) => (item.id === record.id ? record : item)) : [record, ...list]);
+  if (tables) {
+    await (existing ? dbUpdatePayment(record) : dbInsertPayment(record));
+  } else {
+    await writePayments(existing ? list.map((item) => (item.id === record.id ? record : item)) : [record, ...list]);
+  }
   if (grantsAccess(record.status) && record.studentId && record.courseId) await grantEnrollment(record.studentId, record.courseId);
   return record;
 }
 
+async function paymentById(id: string) {
+  if (await paymentTablesReady()) return dbPaymentById(id);
+  return (await listPayments()).find((item) => item.id === id) || null;
+}
+
 export async function setPaymentStatus(id: string, status: PaymentStatus) {
-  const list = await listPayments();
-  const payment = list.find((item) => item.id === id);
+  const payment = await paymentById(id);
   if (!payment) throw new Error('Payment not found.');
   return savePayment({ ...payment, status });
 }
 
 export async function deletePayment(id: string) {
-  const list = await listPayments();
-  const payment = list.find((item) => item.id === id);
-  await writePayments(list.filter((item) => item.id !== id));
+  const payment = await paymentById(id);
+  if (await paymentTablesReady()) {
+    await dbDeletePayment(id);
+  } else {
+    await writePayments((await listPayments()).filter((item) => item.id !== id));
+  }
   if (payment?.screenshot) await kvSet(`payment-proof-${payment.screenshot}`, null);
 }
 
@@ -184,6 +218,7 @@ async function legacyCount(courseId: string) {
 }
 
 export async function enrollmentCount(courseId: string) {
+  if (await paymentTablesReady()) return dbEnrollmentCount(courseId);
   const saved = await kvGet<number | null>(`enroll-count:${courseId}`, null);
   return typeof saved === 'number' ? saved : legacyCount(courseId);
 }
@@ -196,12 +231,19 @@ export async function getEnrollments(studentId: string): Promise<string[]> {
   // The admin's demo student sees every course, without paying and without joining any roster.
   const demo = await import('@/lib/demo-student');
   if (await demo.isDemoStudentId(studentId)) return demo.allCourseIds();
+  if (await paymentTablesReady()) return dbStudentCourses(studentId);
   const own = await kvGet<string[] | null>(`enroll-student:${studentId}`, null);
   if (own) return own;
   return (await legacyEnrollments())[studentId] || [];
 }
 
 export async function grantEnrollment(studentId: string, courseId: string) {
+  if (await paymentTablesReady()) {
+    if ((await dbEnroll(studentId, courseId, COURSE_ENROLLMENT_CAP)) === 'full') {
+      throw new Error('This course is full. 100,000 students are already enrolled.');
+    }
+    return;
+  }
   const current = await getEnrollments(studentId);
   if (current.includes(courseId)) return;
   const count = await enrollmentCount(courseId);
@@ -220,6 +262,7 @@ export async function grantEnrollment(studentId: string, courseId: string) {
 }
 
 export async function revokeEnrollment(studentId: string, courseId: string) {
+  if (await paymentTablesReady()) return dbRevoke(studentId, courseId);
   const current = await getEnrollments(studentId);
   await kvSet(`enroll-student:${studentId}`, current.filter((id) => id !== courseId));
   const legacy = await legacyEnrollments();
@@ -240,7 +283,14 @@ export async function revokeEnrollment(studentId: string, courseId: string) {
   if (current.includes(courseId)) await kvSet(`enroll-count:${courseId}`, Math.max(0, saved - 1));
 }
 
+/** When the student enrolled, as saved in the enrollments table; null before that table exists. */
+export async function savedEnrollmentDate(studentId: string, courseId: string): Promise<number | null> {
+  if (await paymentTablesReady()) return dbEnrolledAt(studentId, courseId);
+  return null;
+}
+
 export async function allEnrollments(): Promise<Record<string, string[]>> {
+  if (await paymentTablesReady()) return dbAllEnrollments();
   const map: Record<string, string[]> = { ...(await legacyEnrollments()) };
   const courses = await kvGet<string[]>('enroll-course-ids', []);
   // Course rosters are independent keys. Fetch them concurrently so the

@@ -1,5 +1,5 @@
 import SslCommerzPayment from 'sslcommerz-lts';
-import { findPayment, getPaymentSettings, savePayment, type PaymentRecord } from '@/lib/payments';
+import { findPaymentByTransaction, getPaymentSettings, savePayment, type PaymentRecord } from '@/lib/payments';
 
 export function siteUrl(request: Request) {
   return (process.env.NEXT_PUBLIC_SITE_URL || new URL(request.url).origin).replace(/\/$/, '');
@@ -44,7 +44,7 @@ export async function startSslSession(payment: PaymentRecord, phone: string, bas
  * then marks it paid, which enrolls the student. Returns the updated record.
  */
 export async function confirmSslPayment(valId: string, tranId: string): Promise<PaymentRecord | null> {
-  const payment = await findPayment((item) => item.source === 'sslcommerz' && item.transactionId === tranId);
+  const payment = await findPaymentByTransaction('sslcommerz', tranId);
   if (!payment) return null;
   if (payment.status === 'paid') return payment;
   if (!valId) return savePayment({ ...payment, status: 'failed' });
@@ -60,7 +60,7 @@ export async function confirmSslPayment(valId: string, tranId: string): Promise<
 }
 
 export async function markSslFailed(tranId: string) {
-  const payment = await findPayment((item) => item.source === 'sslcommerz' && item.transactionId === tranId);
+  const payment = await findPaymentByTransaction('sslcommerz', tranId);
   if (payment && payment.status === 'pending') await savePayment({ ...payment, status: 'failed' });
 }
 

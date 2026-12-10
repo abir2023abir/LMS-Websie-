@@ -78,6 +78,9 @@ export async function enrollmentClosedReason(courseId: string, now = Date.now())
 
 /** When the student really enrolled (server time). Older enrollments fall back to the approved payment. */
 export async function enrollmentDate(studentId: string, courseId: string): Promise<number> {
+  const { savedEnrollmentDate } = await import('@/lib/payments');
+  const fromTable = await savedEnrollmentDate(studentId, courseId);
+  if (fromTable !== null) return fromTable;
   const single = await kvGet<string | null>(`enroll-at:${studentId}:${courseId}`, null);
   const singleAt = Date.parse(single || '');
   if (Number.isFinite(singleAt)) return singleAt;

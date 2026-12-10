@@ -48,7 +48,7 @@ SSLCOMMERZ_STORE_PASSWORD=your_store_password
 SSLCOMMERZ_IS_LIVE=false
 ```
 
-> **Note**: Without Supabase keys the app keeps its data in local JSON files under `data/`, which is fine for development. On Vercel, set the Supabase keys and run `supabase/app_kv.sql` once.
+> **Note**: Without Supabase keys the app keeps its data in local JSON files under `data/`, which is fine for development. On Vercel, set the Supabase keys and run `supabase/app_kv.sql` once. After deploying, also run `supabase/payments_enrollments.sql` (safe to run again): it gives every payment and enrollment its own row, so payments made at the same moment are never lost.
 
 ### 4. Run the Development Server
 ```bash

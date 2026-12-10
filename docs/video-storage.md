@@ -32,10 +32,16 @@ lesson questions are kept in **Supabase** so they survive Vercel restarts.
    Copy the **Access Key ID** and **Secret Access Key** (shown only once).
 6. Your **Account ID** is shown on the R2 overview page (right side).
 
-## 2. Supabase table (one-time)
+## 2. Supabase tables (one-time)
 
 Supabase → **SQL Editor** → **New query** → paste the contents of
 `supabase/app_kv.sql` → **Run**.
+
+Then, **after the site with the payments-table update is deployed**, run
+`supabase/payments_enrollments.sql` the same way. It creates the `payments` and
+`enrollments` tables and copies the existing payments and enrollments into them.
+It is safe to run again. If it stops with "two payments probably share a
+Transaction ID", nothing was saved: fix those payments in Admin → Payments and run it again.
 
 ## 3. Environment variables
 
