@@ -1,6 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import type { NextResponse } from 'next/server';
-import { kvGet, kvSet } from '@/lib/kv-store';
+import { kvGet, kvUpdate } from '@/lib/kv-store';
+import { defineCollection } from '@/lib/records';
 
 /**
  * Single-device rule for student accounts: the first device a student signs in on becomes
@@ -8,17 +9,35 @@ import { kvGet, kvSet } from '@/lib/kv-store';
  * as a security alert. The admin can allow a new device for one student, or turn the rule off.
  * Staff accounts (instructor, admin) are never limited.
  */
-const KEY = 'device-guard';
+const KEY = 'device-guard'; // before devices had their own rows: { enabled, devices, alerts } in one value
+const SETTINGS_KEY = 'device-guard-settings';
+const ALERTS_KEY = 'device-guard-alerts';
 const COOKIE = 'cbs_device';
 const MAX_ALERTS = 100;
 
 type Bound = { deviceId: string; boundAt: string; agent: string };
 export type DeviceAlert = { id: string; at: string; studentId: string; name: string; email: string; agent: string; ip: string };
-type Store = { enabled: boolean; devices: Record<string, Bound>; alerts: DeviceAlert[] };
+type LegacyStore = { enabled?: boolean; devices?: Record<string, Bound>; alerts?: DeviceAlert[] };
 
-async function read(): Promise<Store> {
-  const saved = await kvGet<Partial<Store> | null>(KEY, null).catch(() => null);
-  return { enabled: saved?.enabled !== false, devices: saved?.devices || {}, alerts: Array.isArray(saved?.alerts) ? saved!.alerts : [] };
+const legacy = () => kvGet<LegacyStore | null>(KEY, null).catch(() => null);
+
+/** Each student's authorized device is its own row (id = student id), so sign-ins never save over each other. */
+const devices = defineCollection<Bound & { id: string }>({
+  name: 'devices', blobKey: 'device-records', order: 'oldest-first',
+  studentId: (row) => row.id,
+  legacy: async () => Object.entries((await legacy())?.devices || {}).map(([id, bound]) => ({ ...bound, id })),
+});
+
+async function ruleEnabled() {
+  const saved = await kvGet<{ enabled?: boolean } | null>(SETTINGS_KEY, null).catch(() => null);
+  return (saved ?? (await legacy()))?.enabled !== false;
+}
+
+async function readAlerts(): Promise<DeviceAlert[]> {
+  const saved = await kvGet<DeviceAlert[] | null>(ALERTS_KEY, null).catch(() => null);
+  if (Array.isArray(saved)) return saved;
+  const old = (await legacy())?.alerts;
+  return Array.isArray(old) ? old : [];
 }
 
 function cookieDevice(request: Request) {
@@ -46,23 +65,15 @@ export async function checkDevice(request: Request, person: Person, ip: string):
   const limited = person.roles.includes('Student') && !person.roles.includes('Instructor') && !person.roles.includes('Admin');
   if (!limited) return { ok: true, deviceId };
 
-  const store = await read();
-  if (!store.enabled) return { ok: true, deviceId };
+  if (!(await ruleEnabled())) return { ok: true, deviceId };
   const agent = describeAgent(request.headers.get('user-agent') || '');
-  const bound = store.devices[person.id];
+  // The first device saved wins, even when two devices sign in at the same moment.
+  const bound = await devices.update(person.id, (current) => current || { id: person.id, deviceId, boundAt: new Date().toISOString(), agent });
+  if (bound?.deviceId === deviceId) return { ok: true, deviceId };
 
-  if (!bound) {
-    store.devices[person.id] = { deviceId, boundAt: new Date().toISOString(), agent };
-    await kvSet(KEY, store);
-    return { ok: true, deviceId };
-  }
-  if (bound.deviceId === deviceId) return { ok: true, deviceId };
-
-  store.alerts = [
-    { id: randomBytes(6).toString('hex'), at: new Date().toISOString(), studentId: person.id, name: person.name, email: person.email, agent, ip },
-    ...store.alerts,
-  ].slice(0, MAX_ALERTS);
-  await kvSet(KEY, store);
+  const alert: DeviceAlert = { id: randomBytes(6).toString('hex'), at: new Date().toISOString(), studentId: person.id, name: person.name, email: person.email, agent, ip };
+  const start = await readAlerts();
+  await kvUpdate<DeviceAlert[]>(ALERTS_KEY, start, (alerts) => [alert, ...(Array.isArray(alerts) ? alerts : [])].slice(0, MAX_ALERTS));
   return { ok: false, message: 'This account is already in use on another device. Ask the admin to allow this device.' };
 }
 
@@ -72,23 +83,23 @@ export function attachDeviceCookie(response: NextResponse, deviceId: string) {
 }
 
 export async function deviceOverview() {
-  const store = await read();
+  const [enabled, alerts, protectedCount] = await Promise.all([ruleEnabled(), readAlerts(), devices.count()]);
+  const shown = alerts.slice(0, 10);
+  // Only the students in the alerts shown, to tell whether each is still blocked.
+  const found = await Promise.all([...new Set(shown.map((alert) => alert.studentId))].map(async (id) => [id, await devices.get(id)] as const));
   return {
-    enabled: store.enabled,
-    protectedCount: Object.keys(store.devices).length,
-    devices: store.devices,
-    alerts: store.alerts.slice(0, 10),
+    enabled,
+    protectedCount,
+    devices: Object.fromEntries(found.filter(([, bound]) => bound)) as Record<string, Bound>,
+    alerts: shown,
   };
 }
 
 export async function setDeviceRule(enabled: boolean) {
-  const store = await read();
-  await kvSet(KEY, { ...store, enabled });
+  await kvUpdate<{ enabled: boolean }>(SETTINGS_KEY, { enabled: true }, () => ({ enabled }));
 }
 
 /** Forgets the student's authorized device: the next device they sign in on becomes the new one. */
 export async function resetDevice(studentId: string) {
-  const store = await read();
-  delete store.devices[studentId];
-  await kvSet(KEY, store);
+  await devices.remove(studentId);
 }

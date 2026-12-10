@@ -14,6 +14,8 @@ export type RankingRow = {
 export async function courseRanking(courseId: string): Promise<RankingRow[]> {
   const [enrollments, profiles] = await Promise.all([allEnrollments(), listProfiles()]);
   const studentIds = Object.entries(enrollments).filter(([, courses]) => courses.includes(courseId)).map(([id]) => id);
+  // Read every attempt once; the per-student reads below are then answered from memory.
+  await Promise.all([listAttempts(), attemptsFor()]);
   const rows = await Promise.all(studentIds.map(async (studentId) => {
     const profile = profiles.find((item) => item.id === studentId);
     const [progress, quizzes, exams] = await Promise.all([courseProgress(studentId, courseId), listAttempts(studentId), attemptsFor(studentId)]);

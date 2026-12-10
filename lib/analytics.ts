@@ -48,6 +48,8 @@ async function computeCourseAnalytics(courseId: string) {
   const studentIds = Object.entries(enrollments).filter(([, courses]) => courses.includes(courseId)).map(([id]) => id)
     .filter((id) => profileIds.has(id));
 
+  // Read every attempt once; the per-student reads below are then answered from memory.
+  await Promise.all([listAttempts(), attemptsFor()]);
   const perStudent = await Promise.all(studentIds.map(async (studentId) => {
     const profile = profiles.find((item) => item.id === studentId)!;
     const [progress, quizzes, exams] = await Promise.all([courseProgress(studentId, courseId), listAttempts(studentId), attemptsFor(studentId)]);

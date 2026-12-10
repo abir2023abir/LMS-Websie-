@@ -255,7 +255,16 @@ export default function AdminDashboard({
 
       <main className="mx-auto max-w-[1400px] px-3 py-5 sm:px-5 lg:px-8 lg:py-8">
         <section className="min-w-0 space-y-8">
-        {storage && storage.ok === false && (
+        {storage && storage.ok === false && storage.upgrade && (
+          <div className="flex items-start gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
+            <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0" />
+            <div>
+              <p className="font-bold">Database update needed — saves made at the same moment can overwrite each other.</p>
+              <p className="mt-1">{storage.message} Open Supabase → SQL Editor, paste the contents of <code className="rounded bg-amber-100 px-1">supabase/app_kv.sql</code> and press Run. It only adds what is missing and deletes nothing. This warning disappears once it works.</p>
+            </div>
+          </div>
+        )}
+        {storage && storage.ok === false && !storage.upgrade && (
           <div className="flex items-start gap-3 rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-800">
             <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0" />
             <div>

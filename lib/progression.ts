@@ -1,4 +1,5 @@
-import { kvGet, kvSet } from '@/lib/kv-store';
+import { kvGet, kvUpdate } from '@/lib/kv-store';
+import { defineCollection } from '@/lib/records';
 import { getCourseById } from '@/lib/db';
 import { featuredCourses } from '@/lib/data';
 import { getFallbackCourseData } from '@/lib/progress';
@@ -90,31 +91,63 @@ async function loadCourseLessons(courseId: string): Promise<CourseShape> {
 /* ── what the student has completed ── */
 type CourseSets = Record<string, Record<string, string[]>>; // studentId → courseId → lessonIds
 type PartMap = Record<string, Record<string, Record<string, Record<string, string>>>>;
+type Window = { startedAt: string; allocMs: number; completedAt?: string; reschedules?: number };
+type WindowMap = Record<string, Record<string, Record<string, Window>>>;
 
-/** Video 1 is stored as the lesson id, video 2, 3, … as "lessonId#videoId". */
+/** One student's progress in one course. Each student and course has its own key, so students never save over each other. */
+type CourseState = {
+  videos: string[]; // video 1 as the lesson id, video 2, 3, … as "lessonId#videoId"
+  parts: Record<string, Record<string, string>>; // lessonId → part → ISO time
+  approvals: string[];
+  windows: Record<string, Window>; // lessonId → the lesson's time window
+};
+const stateKey = (studentId: string, courseId: string) => `progress:${studentId}:${courseId}`;
+const asState = (value: Partial<CourseState> | null | undefined): CourseState => ({
+  videos: Array.isArray(value?.videos) ? value.videos : [],
+  parts: value?.parts && typeof value.parts === 'object' ? value.parts : {},
+  approvals: Array.isArray(value?.approvals) ? value.approvals : [],
+  windows: value?.windows && typeof value.windows === 'object' ? value.windows : {},
+});
+
+/** Progress saved before each student had their own key: four maps holding every student. */
+async function legacyState(studentId: string, courseId: string): Promise<CourseState> {
+  const [videos, parts, approvals, windows] = await Promise.all([
+    kvGet<CourseSets>(VIDEO_KEY, {}), kvGet<PartMap>(PARTS_KEY, {}), kvGet<CourseSets>(APPROVALS_KEY, {}), kvGet<WindowMap>(WINDOWS_KEY, {}),
+  ]);
+  return asState({
+    videos: videos[studentId]?.[courseId], parts: parts[studentId]?.[courseId],
+    approvals: approvals[studentId]?.[courseId], windows: windows[studentId]?.[courseId],
+  });
+}
+
+async function readState(studentId: string, courseId: string): Promise<CourseState> {
+  const own = await kvGet<CourseState | null>(stateKey(studentId, courseId), null);
+  return own ? asState(own) : legacyState(studentId, courseId);
+}
+
+/** Changes one student's progress safely. Return undefined from `change` to save nothing. */
+async function changeState(studentId: string, courseId: string, change: (state: CourseState) => CourseState | undefined) {
+  const key = stateKey(studentId, courseId);
+  const start = (await kvGet<CourseState | null>(key, null)) ? asState(null) : await legacyState(studentId, courseId);
+  await kvUpdate<CourseState>(key, start, (current) => change(asState(current)));
+}
+
 export async function markVideoDone(studentId: string, courseId: string, lessonId: string, videoId = '') {
   const entry = videoId && videoId !== 'main' ? `${lessonId}#${videoId}` : lessonId;
-  const all = await kvGet<CourseSets>(VIDEO_KEY, {});
-  const current = all[studentId]?.[courseId] || [];
-  if (current.includes(entry)) return;
-  await kvSet(VIDEO_KEY, { ...all, [studentId]: { ...all[studentId], [courseId]: [...current, entry] } });
+  await changeState(studentId, courseId, (state) => (state.videos.includes(entry) ? undefined : { ...state, videos: [...state.videos, entry] }));
 }
 
 /** The student confirms they read the overview or the notes (an explicit action, never just opening the tab). */
 export async function markPartDone(studentId: string, courseId: string, lessonId: string, part: 'overview' | 'notes') {
-  const all = await kvGet<PartMap>(PARTS_KEY, {});
-  if (all[studentId]?.[courseId]?.[lessonId]?.[part]) return;
-  const mine = all[studentId] || {};
-  const course = mine[courseId] || {};
-  await kvSet(PARTS_KEY, { ...all, [studentId]: { ...mine, [courseId]: { ...course, [lessonId]: { ...course[lessonId], [part]: new Date().toISOString() } } } });
+  await changeState(studentId, courseId, (state) => {
+    if (state.parts[lessonId]?.[part]) return undefined;
+    return { ...state, parts: { ...state.parts, [lessonId]: { ...state.parts[lessonId], [part]: new Date().toISOString() } } };
+  });
 }
 
 /* ── approvals: instructor/admin let a student past a lesson (or unlock it manually) ── */
 export async function approveLesson(studentId: string, courseId: string, lessonId: string) {
-  const all = await kvGet<CourseSets>(APPROVALS_KEY, {});
-  const current = all[studentId]?.[courseId] || [];
-  if (current.includes(lessonId)) return;
-  await kvSet(APPROVALS_KEY, { ...all, [studentId]: { ...all[studentId], [courseId]: [...current, lessonId] } });
+  await changeState(studentId, courseId, (state) => (state.approvals.includes(lessonId) ? undefined : { ...state, approvals: [...state.approvals, lessonId] }));
 }
 
 /** Admin extension: moves one student's course ending date later. */
@@ -131,15 +164,19 @@ export type ProgressRequest = {
   days?: number; // extension: days added when approved
 };
 
-export async function listRequests(): Promise<ProgressRequest[]> {
-  const list = await kvGet<ProgressRequest[]>(REQUESTS_KEY, []);
-  return Array.isArray(list) ? list : [];
+const requests = defineCollection<ProgressRequest>({
+  name: 'progress-requests', blobKey: REQUESTS_KEY, order: 'newest-first',
+  studentId: (item) => item.studentId, courseId: (item) => item.courseId,
+});
+
+export async function listRequests(studentId?: string): Promise<ProgressRequest[]> {
+  return requests.list(studentId ? { studentId } : undefined);
 }
 
 export async function createRequest(input: Omit<ProgressRequest, 'id' | 'status' | 'decidedBy' | 'reply' | 'createdAt' | 'decidedAt' | 'days'>) {
-  const list = await listRequests();
+  const list = await listRequests(input.studentId);
   const kind = input.kind || 'move-on';
-  if (list.some((item) => item.studentId === input.studentId && item.courseId === input.courseId && item.status === 'pending' && (item.kind || 'move-on') === kind && (kind === 'extension' || item.lessonId === input.lessonId))) {
+  if (list.some((item) => item.courseId === input.courseId && item.status === 'pending' && (item.kind || 'move-on') === kind && (kind === 'extension' || item.lessonId === input.lessonId))) {
     throw new Error('You already asked for this. Your instructor will reply soon.');
   }
   const request: ProgressRequest = {
@@ -147,18 +184,18 @@ export async function createRequest(input: Omit<ProgressRequest, 'id' | 'status'
     id: `req-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`,
     status: 'pending', decidedBy: '', reply: '', createdAt: new Date().toISOString(), decidedAt: '',
   };
-  await kvSet(REQUESTS_KEY, [request, ...list]);
+  await requests.put(request);
   return request;
 }
 
 export async function decideRequest(id: string, status: 'approved' | 'rejected', decidedBy: string, reply: string, days = 2) {
-  const list = await listRequests();
-  const request = list.find((item) => item.id === id);
+  const request = await requests.get(id);
   if (!request) throw new Error('Request not found.');
   const extension = request.kind === 'extension';
   const added = extension && status === 'approved' ? Math.max(1, Math.min(365, Math.round(Number(days) || 2))) : undefined;
-  const next = { ...request, status, decidedBy, reply: reply.trim().slice(0, 800), decidedAt: new Date().toISOString(), ...(added ? { days: added } : {}) };
-  await kvSet(REQUESTS_KEY, list.map((item) => (item.id === id ? next : item)));
+  const next = (await requests.update(id, (current) => (current
+    ? { ...current, status, decidedBy, reply: reply.trim().slice(0, 800), decidedAt: new Date().toISOString(), ...(added ? { days: added } : {}) }
+    : undefined)))!;
   if (status === 'approved') {
     if (extension) {
       if (added) await extendCourse(request.studentId, request.courseId, added);
@@ -171,23 +208,19 @@ export async function decideRequest(id: string, status: 'approved' | 'rejected',
 
 /* ── the engine ── */
 type RawStep = { key: StepKey; label: string; done: boolean; detail: string };
-type Window = { startedAt: string; allocMs: number; completedAt?: string; reschedules?: number };
-type WindowMap = Record<string, Record<string, Record<string, Window>>>;
-
 export async function courseProgress(studentId: string, courseId: string, options: { sync?: boolean } = {}): Promise<{
   courseTitle: string; lessons: LessonProgress[]; percent: number; currentLessonId: string; timeline: CourseTimeline;
   finalExam: { total: number; passed: number; open: boolean };
 }> {
-  const [{ title, lessons }, videoAll, partsAll, approvalsAll, quizzes, quizAttempts, assignments, submissions, exams, examAttempts, requests, windowsAll] = await Promise.all([
-    courseLessons(courseId), kvGet<CourseSets>(VIDEO_KEY, {}), kvGet<PartMap>(PARTS_KEY, {}), kvGet<CourseSets>(APPROVALS_KEY, {}),
-    listQuizzes(), listAttempts(studentId), listAssignments(), listSubmissions(), listExams(), attemptsFor(studentId), listRequests(),
-    kvGet<WindowMap>(WINDOWS_KEY, {}),
+  const [{ title, lessons }, progressState, quizzes, quizAttempts, assignments, submissions, exams, examAttempts, requests] = await Promise.all([
+    courseLessons(courseId), readState(studentId, courseId),
+    listQuizzes(), listAttempts(studentId), listAssignments(), listSubmissions(studentId), listExams(), attemptsFor(studentId), listRequests(studentId),
   ]);
   const lessonDays = new Map(lessons.map((lesson) => [lesson.lessonId, lesson.days || 0]));
   const timeline = await timelineFor(studentId, courseId, lessons.reduce((sum, lesson) => sum + (lesson.days || 0), 0));
-  const videos = new Set(videoAll[studentId]?.[courseId] || []);
-  const parts = partsAll[studentId]?.[courseId] || {};
-  const approvals = new Set(approvalsAll[studentId]?.[courseId] || []);
+  const videos = new Set(progressState.videos);
+  const parts = progressState.parts;
+  const approvals = new Set(progressState.approvals);
   const now = Date.now();
   const nowIso = new Date(now).toISOString();
 
@@ -272,7 +305,7 @@ export async function courseProgress(studentId: string, courseId: string, option
     const override = await endingOverride(studentId, courseId);
     const dates = { ...timeline.dates, courseEnding: Math.max(timeline.dates.courseEnding, override) };
     const state = timelineState(timeline.dates, now, total, completed, override, timeline.mode === 'days' ? HOUR : 0);
-    const mineWin: Record<string, Window> = { ...(windowsAll[studentId]?.[courseId] || {}) };
+    const mineWin: Record<string, Window> = { ...progressState.windows };
     let changed = false;
     let cursor = enrolledAt; // when the next lesson's clock starts
     for (let i = 0; i < total; i += 1) {
@@ -308,7 +341,11 @@ export async function courseProgress(studentId: string, courseId: string, option
       }
       break; // only the lesson in progress has a window
     }
-    if (changed) await kvSet(WINDOWS_KEY, { ...windowsAll, [studentId]: { ...windowsAll[studentId], [courseId]: mineWin } });
+    if (changed) {
+      // Save only the windows set here, on top of whatever is saved now.
+      const changedIds = Object.keys(mineWin).filter((id) => mineWin[id] !== progressState.windows[id]);
+      await changeState(studentId, courseId, (saved) => ({ ...saved, windows: { ...saved.windows, ...Object.fromEntries(changedIds.map((id) => [id, mineWin[id]])) } }));
+    }
     courseTimeline = {
       configured: true, status: state.status,
       minimumHours: Math.round((minimumLessonTime(timeline.dates, total) / HOUR) * 10) / 10,

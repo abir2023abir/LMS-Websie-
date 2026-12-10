@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { requireRole } from '@/lib/user-session';
-import { courseIsFull, findPayment, getEnrollments, manualMethodLabels, publicPaymentMethods, saveProof, savePayment, type ManualMethodId } from '@/lib/payments';
+import { courseIsFull, createManualPayment, findPaymentByTransaction, getEnrollments, manualMethodLabels, publicPaymentMethods, saveProof, type ManualMethodId } from '@/lib/payments';
 import { coursePrice } from '@/lib/course-pricing';
 import { enrollmentClosedReason } from '@/lib/course-timeline';
 
@@ -31,12 +31,11 @@ export async function POST(request: Request) {
     if (await courseIsFull(courseId)) return NextResponse.json({ success: false, message: 'This course is full. 100,000 students are already enrolled.' }, { status: 403 });
     const closed = await enrollmentClosedReason(courseId);
     if (closed) return NextResponse.json({ success: false, message: closed }, { status: 403 });
-    if (await findPayment((payment) => payment.transactionId === transactionId && payment.source === 'manual')) {
-      return NextResponse.json({ success: false, message: 'This Transaction ID has already been submitted.' }, { status: 409 });
-    }
+    const alreadyUsed = NextResponse.json({ success: false, message: 'This Transaction ID has already been submitted.' }, { status: 409 });
+    if (await findPaymentByTransaction(transactionId, 'manual')) return alreadyUsed;
 
     const proof = screenshot instanceof File && screenshot.size > 0 ? await saveProof(screenshot) : '';
-    const payment = await savePayment({
+    const payment = await createManualPayment({
       studentId: profile.id,
       studentName: profile.name || profile.email,
       studentEmail: profile.email,
@@ -50,6 +49,7 @@ export async function POST(request: Request) {
       screenshot: proof,
       source: 'manual',
     });
+    if (!payment) return alreadyUsed;
     return NextResponse.json({ success: true, paymentId: payment.id });
   } catch (error) {
     const message = error instanceof Error ? error.message : 'Could not submit the payment.';

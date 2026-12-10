@@ -1,4 +1,5 @@
-import { kvGet, kvSet } from '@/lib/kv-store';
+import { kvGet, kvGetPrefix, kvSet } from '@/lib/kv-store';
+import { defineCollection } from '@/lib/records';
 
 /* ─────────────────────────────────────────────
    Payment settings (admin → Payments)
@@ -87,31 +88,38 @@ export type PaymentRecord = {
 };
 
 const PAYMENTS_KEY = 'payments';
+const payments = defineCollection<PaymentRecord>({
+  name: 'payments', blobKey: PAYMENTS_KEY, order: 'newest-first',
+  studentId: (payment) => payment.studentId, courseId: (payment) => payment.courseId,
+  ref: (payment) => payment.transactionId,
+});
 
 const uid = (prefix: string) => `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
 
 export async function listPayments(): Promise<PaymentRecord[]> {
-  const list = await kvGet<PaymentRecord[]>(PAYMENTS_KEY, []);
-  return Array.isArray(list) ? list : [];
+  return payments.list();
 }
 
-async function writePayments(list: PaymentRecord[]) {
-  await kvSet(PAYMENTS_KEY, list);
+export async function paymentsOf(studentId: string): Promise<PaymentRecord[]> {
+  return payments.list({ studentId });
 }
 
-export async function findPayment(predicate: (payment: PaymentRecord) => boolean) {
-  return (await listPayments()).find(predicate) || null;
+export async function getPayment(id: string) {
+  return payments.get(id);
+}
+
+/** The payment with this transaction id (looked up by index, not by reading every payment). */
+export async function findPaymentByTransaction(transactionId: string, source: PaymentRecord['source']) {
+  return (await payments.findByRef(transactionId.trim())).find((payment) => payment.source === source) || null;
 }
 
 const grantsAccess = (status: PaymentStatus) => status === 'paid' || status === 'approved';
 
-export async function savePayment(input: Partial<PaymentRecord> & { studentName: string; courseTitle: string }): Promise<PaymentRecord> {
-  const list = await listPayments();
-  const existing = input.id ? list.find((item) => item.id === input.id) : undefined;
+function buildPayment(input: Partial<PaymentRecord> & { studentName: string; courseTitle: string }, existing: PaymentRecord | null, id: string): PaymentRecord {
   const now = new Date().toISOString();
   const source = input.source || existing?.source || 'manual';
   const record: PaymentRecord = {
-    id: existing?.id || input.id || uid('pay'),
+    id,
     studentId: input.studentId ?? existing?.studentId ?? '',
     studentName: input.studentName.trim(),
     studentEmail: (input.studentEmail ?? existing?.studentEmail ?? '').trim(),
@@ -128,22 +136,58 @@ export async function savePayment(input: Partial<PaymentRecord> & { studentName:
     updatedAt: now,
   };
   if (!record.studentName || !record.courseTitle) throw new Error('Student and course are required.');
-  await writePayments(existing ? list.map((item) => (item.id === record.id ? record : item)) : [record, ...list]);
+  return record;
+}
+
+export async function savePayment(input: Partial<PaymentRecord> & { studentName: string; courseTitle: string }): Promise<PaymentRecord> {
+  const id = input.id || uid('pay');
+  const record = (await payments.update(id, (existing) => buildPayment(input, existing, id)))!;
   if (grantsAccess(record.status) && record.studentId && record.courseId) await grantEnrollment(record.studentId, record.courseId);
   return record;
 }
 
+/**
+ * Saves a new manual payment whose id comes from its Transaction ID, so the same Transaction ID
+ * can be claimed only once even when two forms are sent at the same moment. Resolves to null
+ * when the Transaction ID was already used.
+ */
+export async function createManualPayment(input: Partial<PaymentRecord> & { studentName: string; courseTitle: string; transactionId: string }) {
+  const transactionId = input.transactionId.trim().toUpperCase();
+  if (!/^[A-Z0-9]{6,20}$/.test(transactionId)) throw new Error('Enter the Transaction ID from your payment message.');
+  if (await findPaymentByTransaction(transactionId, 'manual')) return null; // saved before ids came from Transaction IDs
+  const id = `pay-manual-${transactionId}`;
+  let created = false;
+  const record = await payments.update(id, (existing) => {
+    created = !existing;
+    return existing ? undefined : buildPayment({ ...input, transactionId, source: 'manual' }, null, id);
+  });
+  return created ? record : null;
+}
+
+/**
+ * Changes a saved payment from its current saved state, so two changes arriving together
+ * (for example SSLCommerz's return page and its server notice) cannot undo each other.
+ * Return undefined from `change` to leave the payment as it is.
+ */
+export async function updatePayment(id: string, change: (current: PaymentRecord) => Partial<PaymentRecord> | undefined) {
+  const record = await payments.update(id, (current) => {
+    if (!current) return undefined;
+    const patch = change(current);
+    return patch ? { ...current, ...patch, id: current.id, updatedAt: new Date().toISOString() } : undefined;
+  });
+  if (record && grantsAccess(record.status) && record.studentId && record.courseId) await grantEnrollment(record.studentId, record.courseId);
+  return record;
+}
+
 export async function setPaymentStatus(id: string, status: PaymentStatus) {
-  const list = await listPayments();
-  const payment = list.find((item) => item.id === id);
-  if (!payment) throw new Error('Payment not found.');
-  return savePayment({ ...payment, status });
+  const record = await updatePayment(id, () => ({ status }));
+  if (!record) throw new Error('Payment not found.');
+  return record;
 }
 
 export async function deletePayment(id: string) {
-  const list = await listPayments();
-  const payment = list.find((item) => item.id === id);
-  await writePayments(list.filter((item) => item.id !== id));
+  const payment = await payments.get(id);
+  await payments.remove(id);
   if (payment?.screenshot) await kvSet(`payment-proof-${payment.screenshot}`, null);
 }
 
@@ -167,25 +211,57 @@ export async function readProof(id: string): Promise<{ type: string; bytes: Buff
 }
 
 /* ─────────────────────────────────────────────
-   Enrollments (student id → course ids)
+   Enrollments: one row per student and course
 ───────────────────────────────────────────── */
-const ENROLLMENTS_KEY = 'enrollments';
-/** One course can hold this many students. Rosters are stored in batches so the list does not have to be one giant file. */
+export type EnrollmentRecord = { id: string; studentId: string; courseId: string; at: string };
+
+/** One course can hold this many students. */
 export const COURSE_ENROLLMENT_CAP = 100_000;
 const ROSTER_BATCH = 1000;
+const enrollmentId = (studentId: string, courseId: string) => `${studentId}:${courseId}`;
 
-async function legacyEnrollments() {
-  return kvGet<Record<string, string[]>>(ENROLLMENTS_KEY, {});
+/**
+ * Enrollments saved before they had their own rows: an `enrollments` map, per-course rosters
+ * in batches of 1000 with a counter, and the enrollment time under its own key. Read once,
+ * when the enrollments list is first used.
+ */
+async function legacyEnrollmentRecords(): Promise<EnrollmentRecord[]> {
+  const pairs = new Map<string, EnrollmentRecord>();
+  const add = (studentId: string, courseId: string) => {
+    if (studentId && courseId) pairs.set(enrollmentId(studentId, courseId), { id: enrollmentId(studentId, courseId), studentId, courseId, at: '' });
+  };
+  const map = await kvGet<Record<string, string[]>>('enrollments', {});
+  for (const [studentId, courses] of Object.entries(map || {})) for (const courseId of courses || []) add(studentId, courseId);
+  const courses = await kvGet<string[]>('enroll-course-ids', []);
+  await Promise.all((courses || []).map(async (courseId) => {
+    const count = await kvGet<number | null>(`enroll-count:${courseId}`, null);
+    // Read one batch past the counter too: the old code could lose a counter update.
+    const batches = Math.ceil((typeof count === 'number' ? count : 0) / ROSTER_BATCH) + 1;
+    const rosters = await Promise.all(Array.from({ length: batches }, (_, index) => kvGet<string[]>(`enroll-roster:${courseId}:${index}`, [])));
+    for (const studentId of rosters.flat()) add(studentId, courseId);
+  }));
+  const dates = await kvGet<Record<string, Record<string, string>>>('enrollment-dates', {});
+  const list = [...pairs.values()];
+  // With Supabase all enrollment times come in a few requests instead of one per enrollment.
+  const times = await kvGetPrefix<string | null>('enroll-at:');
+  for (let start = 0; start < list.length; start += 25) {
+    await Promise.all(list.slice(start, start + 25).map(async (record) => {
+      const key = `enroll-at:${record.studentId}:${record.courseId}`;
+      const saved = times ? times.get(key) : await kvGet<string | null>(key, null);
+      record.at = saved || dates?.[record.studentId]?.[record.courseId] || '';
+    }));
+  }
+  return list;
 }
 
-async function legacyCount(courseId: string) {
-  const all = await legacyEnrollments();
-  return Object.values(all).filter((courses) => courses.includes(courseId)).length;
-}
+const enrollments = defineCollection<EnrollmentRecord>({
+  name: 'enrollments', blobKey: 'enrollment-records', order: 'oldest-first',
+  studentId: (row) => row.studentId, courseId: (row) => row.courseId,
+  legacy: legacyEnrollmentRecords,
+});
 
 export async function enrollmentCount(courseId: string) {
-  const saved = await kvGet<number | null>(`enroll-count:${courseId}`, null);
-  return typeof saved === 'number' ? saved : legacyCount(courseId);
+  return enrollments.count({ courseId });
 }
 
 export async function courseIsFull(courseId: string) {
@@ -196,68 +272,34 @@ export async function getEnrollments(studentId: string): Promise<string[]> {
   // The admin's demo student sees every course, without paying and without joining any roster.
   const demo = await import('@/lib/demo-student');
   if (await demo.isDemoStudentId(studentId)) return demo.allCourseIds();
-  const own = await kvGet<string[] | null>(`enroll-student:${studentId}`, null);
-  if (own) return own;
-  return (await legacyEnrollments())[studentId] || [];
+  return (await enrollments.list({ studentId })).map((row) => row.courseId);
+}
+
+/** The saved enrollment of one student in one course, or null. */
+export async function getEnrollment(studentId: string, courseId: string) {
+  return enrollments.get(enrollmentId(studentId, courseId));
+}
+
+/** Records when an older enrollment began, where that was not saved at the time. */
+export async function setEnrollmentDate(studentId: string, courseId: string, at: string) {
+  await enrollments.update(enrollmentId(studentId, courseId), (row) => (row && !row.at ? { ...row, at } : undefined));
 }
 
 export async function grantEnrollment(studentId: string, courseId: string) {
-  const current = await getEnrollments(studentId);
-  if (current.includes(courseId)) return;
-  const count = await enrollmentCount(courseId);
-  if (count >= COURSE_ENROLLMENT_CAP) {
+  if (await enrollments.get(enrollmentId(studentId, courseId))) return;
+  if ((await enrollmentCount(courseId)) >= COURSE_ENROLLMENT_CAP) {
     throw new Error('This course is full. 100,000 students are already enrolled.');
   }
-  const batch = Math.floor(count / ROSTER_BATCH);
-  const rosterKey = `enroll-roster:${courseId}:${batch}`;
-  const roster = await kvGet<string[]>(rosterKey, []);
-  await kvSet(rosterKey, [...roster, studentId]);
-  await kvSet(`enroll-count:${courseId}`, count + 1);
-  await kvSet(`enroll-student:${studentId}`, [...current, courseId]);
-  const indexed = await kvGet<string[]>('enroll-course-ids', []);
-  if (!indexed.includes(courseId)) await kvSet('enroll-course-ids', [...indexed, courseId]);
-  await kvSet(`enroll-at:${studentId}:${courseId}`, new Date().toISOString());
+  // Saving the same student and course twice keeps the first enrollment and its date.
+  await enrollments.update(enrollmentId(studentId, courseId), (row) => (row ? undefined : { id: enrollmentId(studentId, courseId), studentId, courseId, at: new Date().toISOString() }));
 }
 
 export async function revokeEnrollment(studentId: string, courseId: string) {
-  const current = await getEnrollments(studentId);
-  await kvSet(`enroll-student:${studentId}`, current.filter((id) => id !== courseId));
-  const legacy = await legacyEnrollments();
-  if (legacy[studentId]) {
-    legacy[studentId] = legacy[studentId].filter((id) => id !== courseId);
-    await kvSet(ENROLLMENTS_KEY, legacy);
-  }
-  const saved = await kvGet<number | null>(`enroll-count:${courseId}`, null);
-  if (typeof saved !== 'number') return;
-  const batches = Math.max(1, Math.ceil(saved / ROSTER_BATCH));
-  for (let index = 0; index < batches; index += 1) {
-    const key = `enroll-roster:${courseId}:${index}`;
-    const roster = await kvGet<string[]>(key, []);
-    if (!roster.includes(studentId)) continue;
-    await kvSet(key, roster.filter((id) => id !== studentId));
-    break;
-  }
-  if (current.includes(courseId)) await kvSet(`enroll-count:${courseId}`, Math.max(0, saved - 1));
+  await enrollments.remove(enrollmentId(studentId, courseId));
 }
 
 export async function allEnrollments(): Promise<Record<string, string[]>> {
-  const map: Record<string, string[]> = { ...(await legacyEnrollments()) };
-  const courses = await kvGet<string[]>('enroll-course-ids', []);
-  // Course rosters are independent keys. Fetch them concurrently so the
-  // dashboard does not wait on one remote storage round-trip per roster.
-  const rosters = await Promise.all(courses.map(async (courseId) => {
-    const count = await enrollmentCount(courseId);
-    const batches = Math.ceil(count / ROSTER_BATCH);
-    const studentBatches = await Promise.all(Array.from({ length: batches }, (_, index) =>
-      kvGet<string[]>(`enroll-roster:${courseId}:${index}`, [])
-    ));
-    return { courseId, students: studentBatches.flat() };
-  }));
-  for (const { courseId, students } of rosters) {
-    for (const studentId of students) {
-      const list = map[studentId] || [];
-      if (!list.includes(courseId)) map[studentId] = [...list, courseId];
-    }
-  }
+  const map: Record<string, string[]> = {};
+  for (const row of await enrollments.list()) (map[row.studentId] ||= []).push(row.courseId);
   return map;
 }

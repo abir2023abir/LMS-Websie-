@@ -1,4 +1,4 @@
-import { kvGet, kvSet } from '@/lib/kv-store';
+import { kvGet, kvListPut, kvListRemove } from '@/lib/kv-store';
 
 // Learner reviews shown in the home page "What Our Learners Say" section.
 // Only reviews marked verified with the learner's permission are published.
@@ -49,35 +49,35 @@ export async function saveReview(input: Partial<LearnerReview>): Promise<Learner
   const name = String(input.name || '').trim();
   const text = String(input.text || '').trim();
   if (!name || !text) throw new Error('Name and review text are required.');
-  const list = await listReviews();
-  const existing = input.id ? list.find((item) => item.id === input.id) : undefined;
-  const rating = Number(input.rating);
-  const wanted: string[] = Array.isArray(input.pages) ? input.pages : input.page ? [input.page] : existing ? pagesOf(existing) : ['home'];
-  const pages = REVIEW_PAGES.filter((page) => wanted.includes(page));
-  const courseId = String(input.courseId ?? existing?.courseId ?? '').trim().slice(0, 80);
-  if (pages.includes('course') && !courseId) throw new Error('Choose the course for a review shown on a course page.');
-  const review: LearnerReview = {
-    id: existing?.id || `review-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`,
-    name: name.slice(0, 80),
-    role: String(input.role || '').trim().slice(0, 80),
-    title: String(input.title || '').trim().slice(0, 120),
-    text: text.slice(0, 1200),
-    rating: Number.isInteger(rating) && rating >= 1 && rating <= 5 ? rating : null,
-    verified: Boolean(input.verified),
-    permission: Boolean(input.permission),
-    published: Boolean(input.published) && Boolean(input.verified) && Boolean(input.permission),
-    page: pages[0] || 'home',
-    pages,
-    courseId,
-    courseTitle: String(input.courseTitle ?? existing?.courseTitle ?? '').trim().slice(0, 200),
-    studentEmail: String(input.studentEmail ?? existing?.studentEmail ?? '').trim().slice(0, 200),
-    liked: Boolean(input.liked ?? existing?.liked),
-    createdAt: existing?.createdAt || new Date().toISOString(),
-  };
-  await kvSet(KEY, existing ? list.map((item) => (item.id === review.id ? review : item)) : [review, ...list]);
-  return review;
+  const newId = `review-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+  return kvListPut<LearnerReview>(KEY, input.id, (existing) => {
+    const rating = Number(input.rating);
+    const wanted: string[] = Array.isArray(input.pages) ? input.pages : input.page ? [input.page] : existing ? pagesOf(existing) : ['home'];
+    const pages = REVIEW_PAGES.filter((page) => wanted.includes(page));
+    const courseId = String(input.courseId ?? existing?.courseId ?? '').trim().slice(0, 80);
+    if (pages.includes('course') && !courseId) throw new Error('Choose the course for a review shown on a course page.');
+    const review: LearnerReview = {
+      id: existing?.id || newId,
+      name: name.slice(0, 80),
+      role: String(input.role || '').trim().slice(0, 80),
+      title: String(input.title || '').trim().slice(0, 120),
+      text: text.slice(0, 1200),
+      rating: Number.isInteger(rating) && rating >= 1 && rating <= 5 ? rating : null,
+      verified: Boolean(input.verified),
+      permission: Boolean(input.permission),
+      published: Boolean(input.published) && Boolean(input.verified) && Boolean(input.permission),
+      page: pages[0] || 'home',
+      pages,
+      courseId,
+      courseTitle: String(input.courseTitle ?? existing?.courseTitle ?? '').trim().slice(0, 200),
+      studentEmail: String(input.studentEmail ?? existing?.studentEmail ?? '').trim().slice(0, 200),
+      liked: Boolean(input.liked ?? existing?.liked),
+      createdAt: existing?.createdAt || new Date().toISOString(),
+    };
+    return review;
+  });
 }
 
 export async function deleteReview(id: string) {
-  await kvSet(KEY, (await listReviews()).filter((item) => item.id !== id));
+  await kvListRemove<LearnerReview>(KEY, (item) => item.id === id);
 }

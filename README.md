@@ -48,7 +48,9 @@ SSLCOMMERZ_STORE_PASSWORD=your_store_password
 SSLCOMMERZ_IS_LIVE=false
 ```
 
-> **Note**: Without Supabase keys the app keeps its data in local JSON files under `data/`, which is fine for development. On Vercel, set the Supabase keys and run `supabase/app_kv.sql` once.
+> **Note**: Without Supabase keys the app keeps its data in local JSON files under `data/`, which is fine for development. On Vercel, set the Supabase keys and run `supabase/app_kv.sql` in the Supabase SQL Editor. Run it again whenever it changes, **before** deploying the code that needs it: it only adds what is missing and never deletes data.
+>
+> Lists that grow with every student (quiz and exam attempts, payments, enrollments, submissions, messages, certificates, …) are stored one row per item in the `app_records` table (`lib/records.ts`), so many students can save at the same moment without overwriting each other. Other values are saved with `kvUpdate` (`lib/kv-store.ts`), which redoes a save if someone else saved the same value in between. Data saved in the older shape is copied into `app_records` automatically the first time each list is used; the old copy is kept in `app_kv` as a backup.
 
 ### 4. Run the Development Server
 ```bash

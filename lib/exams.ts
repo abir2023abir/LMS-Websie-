@@ -1,4 +1,5 @@
-import { kvGet, kvSet } from '@/lib/kv-store';
+import { kvGet, kvUpdate } from '@/lib/kv-store';
+import { defineCollection } from '@/lib/records';
 
 // Timed exams for a whole course, one module, or one lesson. Questions are marked on
 // the server; the time limit is enforced on the server too.
@@ -41,6 +42,10 @@ export type ExamAttempt = {
 const EXAMS_KEY = 'exams';
 const ATTEMPTS_KEY = 'exam-attempts';
 const GRACE_MS = 60 * 1000;
+const attempts = defineCollection<ExamAttempt>({
+  name: 'exam-attempts', blobKey: ATTEMPTS_KEY, order: 'newest-first',
+  studentId: (attempt) => attempt.studentId, courseId: (attempt) => attempt.courseId,
+});
 const uid = (prefix: string) => `${prefix}-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 const clean = (value: unknown, max: number) => String(value ?? '').trim().slice(0, max);
 const isoOrEmpty = (value: unknown) => {
@@ -73,42 +78,41 @@ export async function saveExam(input: Partial<Exam>): Promise<Exam> {
   const closesAt = isoOrEmpty(input.closesAt);
   if (opensAt && closesAt && closesAt <= opensAt) throw new Error('The closing time must be after the opening time.');
 
-  const list = await listExams();
-  const existing = input.id ? list.find((item) => item.id === input.id) : undefined;
-  const now = new Date().toISOString();
-  const exam: Exam = {
-    id: existing?.id || uid('exam'),
-    courseId: String(input.courseId), courseTitle: clean(input.courseTitle, 200),
-    moduleId: String(input.moduleId || ''), moduleTitle: input.moduleId ? clean(input.moduleTitle, 200) : '',
-    lessonId: input.moduleId ? String(input.lessonId || '') : '', lessonTitle: input.moduleId && input.lessonId ? clean(input.lessonTitle, 200) : '',
-    title,
-    description: clean(input.description, 3000),
-    durationMinutes: Math.min(600, Math.max(1, Math.round(Number(input.durationMinutes) || 30))),
-    opensAt, closesAt,
-    passMark: Math.min(100, Math.max(0, Math.round(Number(input.passMark ?? 60)))),
-    maxAttempts: Math.min(20, Math.max(0, Math.round(Number(input.maxAttempts ?? 1)))),
-    shuffle: input.shuffle !== false,
-    showAnswers: Boolean(input.showAnswers),
-    published: Boolean(input.published),
-    questions,
-    createdAt: existing?.createdAt || now,
-    updatedAt: now,
-  };
-  await kvSet(EXAMS_KEY, existing ? list.map((item) => (item.id === exam.id ? exam : item)) : [exam, ...list]);
+  const newId = uid('exam');
+  let exam!: Exam;
+  await kvUpdate<Exam[]>(EXAMS_KEY, [], (saved) => {
+    const list = Array.isArray(saved) ? saved : [];
+    const existing = input.id ? list.find((item) => item.id === input.id) : undefined;
+    const now = new Date().toISOString();
+    exam = {
+      id: existing?.id || newId,
+      courseId: String(input.courseId), courseTitle: clean(input.courseTitle, 200),
+      moduleId: String(input.moduleId || ''), moduleTitle: input.moduleId ? clean(input.moduleTitle, 200) : '',
+      lessonId: input.moduleId ? String(input.lessonId || '') : '', lessonTitle: input.moduleId && input.lessonId ? clean(input.lessonTitle, 200) : '',
+      title,
+      description: clean(input.description, 3000),
+      durationMinutes: Math.min(600, Math.max(1, Math.round(Number(input.durationMinutes) || 30))),
+      opensAt, closesAt,
+      passMark: Math.min(100, Math.max(0, Math.round(Number(input.passMark ?? 60)))),
+      maxAttempts: Math.min(20, Math.max(0, Math.round(Number(input.maxAttempts ?? 1)))),
+      shuffle: input.shuffle !== false,
+      showAnswers: Boolean(input.showAnswers),
+      published: Boolean(input.published),
+      questions,
+      createdAt: existing?.createdAt || now,
+      updatedAt: now,
+    };
+    return existing ? list.map((item) => (item.id === exam.id ? exam : item)) : [exam, ...list];
+  });
   return exam;
 }
 
 export async function deleteExam(id: string) {
-  await kvSet(EXAMS_KEY, (await listExams()).filter((item) => item.id !== id));
+  await kvUpdate<Exam[]>(EXAMS_KEY, [], (list) => (Array.isArray(list) ? list : []).filter((item) => item.id !== id));
 }
 
-export async function listExamAttempts(): Promise<ExamAttempt[]> {
-  const list = await kvGet<ExamAttempt[]>(ATTEMPTS_KEY, []);
-  return Array.isArray(list) ? list : [];
-}
-
-async function writeAttempts(list: ExamAttempt[]) {
-  await kvSet(ATTEMPTS_KEY, list.slice(0, 10000));
+export async function listExamAttempts(studentId?: string): Promise<ExamAttempt[]> {
+  return attempts.list(studentId ? { studentId } : undefined);
 }
 
 export function examWindow(exam: Exam, now = new Date()) {
@@ -126,24 +130,25 @@ function grade(exam: Exam, attempt: ExamAttempt, answers: Record<string, number>
   return { ...attempt, answers, score, total, percent, passed: percent >= exam.passMark, status: 'submitted', submittedAt: new Date().toISOString() };
 }
 
+const expired = (attempt: ExamAttempt, now = Date.now()) =>
+  attempt.status === 'in-progress' && new Date(attempt.deadline).getTime() + GRACE_MS <= now;
+
 /** Submits any attempt whose time ran out (with what was answered so far: nothing). */
 async function closeExpired(list: ExamAttempt[], exams: Exam[]) {
-  let changed = false;
-  const now = Date.now();
-  const next = list.map((attempt) => {
-    if (attempt.status !== 'in-progress' || new Date(attempt.deadline).getTime() + GRACE_MS > now) return attempt;
-    const exam = exams.find((item) => item.id === attempt.examId);
-    changed = true;
-    return exam ? grade(exam, attempt, attempt.answers || {}) : { ...attempt, status: 'submitted' as const, submittedAt: new Date().toISOString() };
-  });
-  if (changed) await writeAttempts(next);
-  return next;
+  return Promise.all(list.map(async (attempt) => {
+    if (!expired(attempt)) return attempt;
+    const closed = await attempts.update(attempt.id, (current) => {
+      if (!current || !expired(current)) return undefined; // already submitted meanwhile
+      const exam = exams.find((item) => item.id === current.examId);
+      return exam ? grade(exam, current, current.answers || {}) : { ...current, status: 'submitted' as const, submittedAt: new Date().toISOString() };
+    });
+    return closed || attempt;
+  }));
 }
 
 export async function attemptsFor(studentId?: string) {
-  const [exams, raw] = await Promise.all([listExams(), listExamAttempts()]);
-  const list = await closeExpired(raw, exams);
-  return studentId ? list.filter((attempt) => attempt.studentId === studentId) : list;
+  const [exams, raw] = await Promise.all([listExams(), listExamAttempts(studentId)]);
+  return closeExpired(raw, exams);
 }
 
 /** Starts (or resumes) an attempt and returns the questions without answers. */
@@ -166,7 +171,7 @@ export async function startAttempt(exam: Exam, student: { id: string; name: stri
       questionOrder: order, startedAt: started.toISOString(), deadline: deadline.toISOString(), submittedAt: '',
       answers: {}, score: 0, total: totalPoints(exam), percent: 0, passed: false, status: 'in-progress',
     };
-    await writeAttempts([attempt, ...(await listExamAttempts())]);
+    await attempts.put(attempt);
   }
   const byId = new Map(exam.questions.map((question) => [question.id, question]));
   return {
@@ -179,21 +184,22 @@ export async function startAttempt(exam: Exam, student: { id: string; name: stri
 
 /** Saves answers mid-exam so a refresh or lost connection does not lose work. */
 export async function saveProgress(attemptId: string, studentId: string, answers: Record<string, number>) {
-  const list = await listExamAttempts();
-  const attempt = list.find((item) => item.id === attemptId && item.studentId === studentId);
-  if (!attempt || attempt.status !== 'in-progress') return;
-  if (Date.now() > new Date(attempt.deadline).getTime() + GRACE_MS) return;
-  await writeAttempts(list.map((item) => (item.id === attemptId ? { ...item, answers } : item)));
+  await attempts.update(attemptId, (attempt) => {
+    if (!attempt || attempt.studentId !== studentId || attempt.status !== 'in-progress') return undefined;
+    if (Date.now() > new Date(attempt.deadline).getTime() + GRACE_MS) return undefined;
+    return { ...attempt, answers };
+  });
 }
 
 export async function submitAttempt(exam: Exam, attemptId: string, studentId: string, answers: Record<string, number>) {
-  const list = await listExamAttempts();
-  const attempt = list.find((item) => item.id === attemptId && item.studentId === studentId && item.examId === exam.id);
-  if (!attempt) throw new Error('Exam attempt not found.');
-  if (attempt.status === 'submitted') return attempt;
-  // After the deadline (plus a minute's grace) only the answers saved in time count.
-  const late = Date.now() > new Date(attempt.deadline).getTime() + GRACE_MS;
-  const graded = grade(exam, attempt, late ? attempt.answers || {} : answers);
-  await writeAttempts(list.map((item) => (item.id === attemptId ? graded : item)));
-  return graded;
+  let found = false;
+  const result = await attempts.update(attemptId, (attempt) => {
+    found = Boolean(attempt && attempt.studentId === studentId && attempt.examId === exam.id);
+    if (!attempt || !found || attempt.status === 'submitted') return undefined;
+    // After the deadline (plus a minute's grace) only the answers saved in time count.
+    const late = Date.now() > new Date(attempt.deadline).getTime() + GRACE_MS;
+    return grade(exam, attempt, late ? attempt.answers || {} : answers);
+  });
+  if (!found || !result) throw new Error('Exam attempt not found.');
+  return result;
 }

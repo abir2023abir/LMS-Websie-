@@ -1,7 +1,8 @@
 import fs from 'fs';
 import path from 'path';
 import { dataPath } from '@/lib/data-dir';
-import { kvGet, kvSet } from '@/lib/kv-store';
+import { kvGet } from '@/lib/kv-store';
+import { defineCollection } from '@/lib/records';
 
 export interface CertificateRecord {
   certificateId: string;
@@ -40,9 +41,20 @@ function loadLegacyCertFile(): Record<string, CertificateRecord> {
   return { ...seedCertificates };
 }
 
+/** Certificates saved before each had its own row: one map of id → certificate. */
 async function loadCertStore(): Promise<Record<string, CertificateRecord>> {
   return (await kvGet<Record<string, CertificateRecord> | null>(CERTS_KEY, null)) ?? loadLegacyCertFile();
 }
+
+type StoredCertificate = CertificateRecord & { id: string };
+const ownerRef = (email: string | undefined, courseId: string) => `${(email || '').trim().toLowerCase()}:${String(courseId)}`;
+const certificates = defineCollection<StoredCertificate>({
+  name: 'certificates', blobKey: 'certificate-records', order: 'oldest-first',
+  courseId: (cert) => String(cert.courseId),
+  ref: (cert) => ownerRef(cert.studentEmail, cert.courseId),
+  legacy: async () => Object.entries(await loadCertStore()).map(([id, cert]) => ({ ...cert, id: id.trim().toUpperCase() })),
+});
+const strip = ({ id: _id, ...cert }: StoredCertificate): CertificateRecord => cert;
 
 /**
  * Generates a unique, random alphanumeric Certificate ID (e.g. CBS-2026-K9P2W7)
@@ -70,9 +82,7 @@ export async function saveCertificateRecord(record: CertificateRecord): Promise<
   };
 
   // 1. Save to the shared store
-  const store = await loadCertStore();
-  store[normalizedId] = certToSave;
-  await kvSet(CERTS_KEY, store);
+  await certificates.put({ ...certToSave, id: normalizedId });
 
   // 2. Save to localStorage if in browser
   if (typeof window !== 'undefined') {
@@ -92,13 +102,8 @@ export async function saveCertificateRecord(record: CertificateRecord): Promise<
  * The certificate already issued to this student for this course, if any.
  */
 export async function findCertificate(email: string, courseId: string): Promise<CertificateRecord | null> {
-  const store = await loadCertStore();
-  const wanted = email.trim().toLowerCase();
-  return (
-    Object.values(store).find(
-      (cert) => (cert.studentEmail || '').toLowerCase() === wanted && String(cert.courseId) === String(courseId)
-    ) || null
-  );
+  const found = (await certificates.findByRef(ownerRef(email, courseId)))[0];
+  return found ? strip(found) : null;
 }
 
 /**
@@ -106,15 +111,11 @@ export async function findCertificate(email: string, courseId: string): Promise<
  */
 /** Every issued certificate (for the admin Overview's completion rate). */
 export async function listCertificateRecords(): Promise<CertificateRecord[]> {
-  return Object.values(await loadCertStore());
+  return (await certificates.list()).map(strip);
 }
 
 export async function revokeCertificateRecord(certificateId: string) {
-  const store = await loadCertStore();
-  const key = certificateId.trim().toUpperCase();
-  if (!store[key]) return;
-  store[key] = { ...store[key], status: 'REVOKED' };
-  await kvSet(CERTS_KEY, store);
+  await certificates.update(certificateId.trim().toUpperCase(), (cert) => (cert ? { ...cert, status: 'REVOKED' } : undefined));
 }
 
 export async function getCertificateById(certificateId: string): Promise<CertificateRecord | null> {
@@ -122,10 +123,8 @@ export async function getCertificateById(certificateId: string): Promise<Certifi
   const normalizedId = certificateId.trim().toUpperCase();
 
   // 1. Check the shared store
-  const store = await loadCertStore();
-  if (store[normalizedId]) {
-    return store[normalizedId];
-  }
+  const saved = await certificates.get(normalizedId);
+  if (saved) return strip(saved);
 
   // 2. Check localStorage in browser
   if (typeof window !== 'undefined') {

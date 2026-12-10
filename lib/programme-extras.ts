@@ -1,4 +1,4 @@
-import { kvGet, kvSet } from '@/lib/kv-store';
+import { kvGet, kvMapSet } from '@/lib/kv-store';
 
 // Card picture and venue of a live programme. Kept beside the programme rows so the
 // programme table itself does not need new columns.
@@ -11,10 +11,7 @@ export async function allProgrammeExtras(): Promise<Record<string, ProgrammeExtr
 }
 
 export async function saveProgrammeExtras(id: string, extras: ProgrammeExtras | null) {
-  const all = await allProgrammeExtras();
-  if (extras && (extras.image_url || extras.venue)) all[id] = extras;
-  else delete all[id];
-  await kvSet(KEY, all);
+  await kvMapSet(KEY, id, extras && (extras.image_url || extras.venue) ? extras : null);
 }
 
 export async function withProgrammeExtras<T extends { id: string }>(rows: T[]): Promise<(T & ProgrammeExtras)[]> {

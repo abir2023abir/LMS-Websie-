@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { requireRole } from '@/lib/user-session';
-import { getEnrollments, listPayments } from '@/lib/payments';
+import { getEnrollments, paymentsOf } from '@/lib/payments';
 import { listLiveClasses } from '@/lib/live-classes';
 import { listAssignments, listSubmissions } from '@/lib/assignments';
 import { listExams } from '@/lib/exams';
@@ -25,8 +25,8 @@ export async function GET() {
   const now = Date.now();
   const enrolled = new Set(await safe(getEnrollments(profile.id), []));
   const [lives, assignments, submissions, exams, requests, notices, edits, courses, payments] = await Promise.all([
-    safe(listLiveClasses(), []), safe(listAssignments(), []), safe(listSubmissions(), []), safe(listExams(), []),
-    safe(listRequests(), []), safe(noticesFor(profile.id), []), safe(listCourseEdits(), {}), safe(getAllCourses(), []), safe(listPayments(), []),
+    safe(listLiveClasses(), []), safe(listAssignments(), []), safe(listSubmissions(profile.id), []), safe(listExams(), []),
+    safe(listRequests(profile.id), []), safe(noticesFor(profile.id), []), safe(listCourseEdits(), {}), safe(getAllCourses(), []), safe(paymentsOf(profile.id), []),
   ]);
   const courseTitle = (id: string, fallback = '') => edits[id]?.title || courses.find((course) => String(course.id) === id)?.title || fallback || 'Course';
   const mine = <T extends { courseId: string }>(list: T[]) => list.filter((item) => enrolled.has(item.courseId));
