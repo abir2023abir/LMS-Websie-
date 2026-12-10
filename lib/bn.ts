@@ -1,9 +1,11 @@
 import bookkeeping from './bookkeeping/bn';
+import pages from './bn-pages';
 
 /** Exact English UI text → Bangla. Unlisted text stays in English. */
 export const bn: Record<string, string> = {
   // Entries written below win over the same text on a bookkeeping page.
   ...bookkeeping,
+  ...pages,
   Home: 'হোম',
   'All Courses': 'সব কোর্স',
   Bookkeeping: 'বুককিপিং',
