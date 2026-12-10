@@ -9,6 +9,10 @@ const nextConfig = {
   experimental: {
     optimizePackageImports: ['lucide-react', 'recharts'],
   },
+  // Load the SSLCommerz SDK with Node's own require. When bundled, its CommonJS
+  // require('node-fetch') resolves to an ES module object and every gateway call
+  // fails with "fetch is not a function", so no online payment could start.
+  serverExternalPackages: ['sslcommerz-lts'],
   images: {
     formats: ['image/avif', 'image/webp'],
     minimumCacheTTL: 60 * 60 * 24 * 30,
