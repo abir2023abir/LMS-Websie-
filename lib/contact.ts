@@ -8,6 +8,7 @@ export const contactInfo = {
   address: '',
   hours: '',
   facebook: '',
+  twitter: '',
   instagram: '',
   youtube: '',
   linkedin: '',
@@ -17,8 +18,9 @@ export const contactInfo = {
 
 export const socialLinks = [
   { label: 'Facebook', href: contactInfo.facebook },
-  { label: 'Instagram', href: contactInfo.instagram },
+  { label: 'Twitter', href: contactInfo.twitter },
   { label: 'YouTube', href: contactInfo.youtube },
+  { label: 'Instagram', href: contactInfo.instagram },
   { label: 'LinkedIn', href: contactInfo.linkedin },
 ].filter((item) => item.href);
 
@@ -30,3 +32,7 @@ export const hasContactDetails = Boolean(
 export const certificateVerifyLabel = `${(process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3005')
   .replace(/^https?:\/\//, '')
   .replace(/\/$/, '')}/verify-certificate`;
+
+// Map on the contact page: the set embed URL, or else a keyless Google Maps embed of the address.
+export const contactMapEmbed = contactInfo.mapEmbed
+  || (contactInfo.address ? `https://www.google.com/maps?q=${encodeURIComponent(contactInfo.address)}&output=embed` : '');
