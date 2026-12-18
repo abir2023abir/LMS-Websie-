@@ -1,6 +1,6 @@
 import Image from 'next/image';
 import Link from 'next/link';
-import { Check } from 'lucide-react';
+import { ArrowRight, Check, FileBarChart2 } from 'lucide-react';
 
 const points = [
   'Bookkeeping support for your business',
@@ -9,33 +9,71 @@ const points = [
   'Convenient online communication',
 ];
 
+// What a monthly report covers (see the bookkeeping plans): shown on the picture, no figures.
+const reportParts = ['Income', 'Expenses', 'Profit & loss'];
+
+/** Section 01 of the bookkeeping page: headline, ticked points and the two buttons beside the picture. */
 export default function BookkeepingHero() {
   return (
-    <section className="bg-gradient-to-b from-[#FACC15] via-[#FACC15] to-[#EAB308] px-4 pb-8 pt-28 sm:px-6 sm:pb-16 sm:pt-32 lg:pt-36">
-      <div className="mx-auto grid max-w-6xl items-center gap-5 sm:gap-10 lg:grid-cols-[1.1fr_0.9fr]">
+    <section className="overflow-hidden bg-gradient-to-b from-[#FACC15] via-[#FACC15] to-[#EAB308] px-4 pb-10 pt-28 sm:px-6 sm:pb-16 sm:pt-32 lg:pb-20 lg:pt-36">
+      <div className="mx-auto grid max-w-6xl items-center gap-8 md:grid-cols-[1.15fr_0.85fr] md:gap-10 lg:gap-14">
         <div>
-          <p className="text-xs font-extrabold tracking-[0.18em] text-[#111827]/70">BOOKKEEPING SERVICES FOR YOUR BUSINESS</p>
-          <h1 className="mt-3 max-w-xl font-display text-[1.75rem] font-extrabold leading-tight tracking-tight text-[#111827] sm:text-5xl">Your Books, Organized. Your Business, Clearer.</h1>
-          <p className="mt-3 max-w-xl text-[13px] font-medium sm:mt-4 sm:text-sm leading-relaxed text-[#111827]/80 sm:text-base">Reliable bookkeeping and clear financial reports to help you understand your business finances.</p>
-          <ul className="mt-4 grid grid-cols-2 gap-2 sm:mt-6 sm:block sm:space-y-2.5">
+          <p className="text-[11px] font-extrabold tracking-[0.16em] text-[#111827]/70 sm:text-xs">BOOKKEEPING SERVICES FOR YOUR BUSINESS</p>
+          <h1 className="mt-3 font-display text-[clamp(1.55rem,7.6vw,2rem)] font-extrabold leading-[1.08] tracking-tight text-[#111827] sm:text-5xl md:text-[2.15rem] lg:text-5xl xl:text-[3.5rem]">
+            <span className="block">Your Books, Organized.</span>
+            <span className="block">Your Business, Clearer.</span>
+          </h1>
+          <p className="mt-4 max-w-xl text-sm font-medium leading-relaxed text-[#111827]/80 sm:text-base lg:text-lg">Reliable bookkeeping and clear financial reports to help you understand your business finances.</p>
+          <ul className="mt-5 grid gap-2.5 sm:mt-6 lg:grid-cols-2 lg:gap-x-6 lg:gap-y-3">
             {points.map((point) => (
-              <li key={point} className="flex items-start gap-1.5 text-xs font-semibold text-[#111827] sm:gap-2 sm:text-sm">
-                <Check className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={3} />
+              <li key={point} className="flex items-start gap-2.5 text-sm font-semibold text-[#111827]">
+                <span aria-hidden="true" className="mt-px flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#111827] text-[#FACC15]">
+                  <Check className="h-3 w-3" strokeWidth={3.5} />
+                </span>
                 <span>{point}</span>
               </li>
             ))}
           </ul>
-          <Link href="/contact?service=Bookkeeping#contact" className="mt-5 inline-flex min-h-12 sm:mt-8 items-center justify-center rounded-full bg-[#111827] px-6 text-sm font-extrabold text-white shadow-lg shadow-black/15 transition hover:bg-black">Book a Consultation</Link>
+          <div className="mt-7 flex flex-col gap-3 sm:mt-8 sm:flex-row sm:items-center">
+            <Link
+              href="/contact?service=Bookkeeping#contact"
+              className="group inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-[#111827] px-7 text-sm font-extrabold text-white shadow-lg shadow-black/15 transition hover:bg-black focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#111827]/30"
+            >
+              <span>Book a Consultation</span>
+              <ArrowRight aria-hidden="true" className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
+            </Link>
+            <Link
+              href="#pricing"
+              className="inline-flex min-h-12 items-center justify-center rounded-full border-2 border-[#111827] px-7 text-sm font-extrabold text-[#111827] transition hover:bg-[#111827] hover:text-white focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#111827]/30"
+            >
+              View Pricing
+            </Link>
+          </div>
+          <p className="mt-3 text-xs font-semibold text-[#111827]/70">A 15-minute consultation. We confirm the time with you.</p>
         </div>
-        <div className="relative mx-auto aspect-[2/1] w-full max-w-md sm:aspect-[4/5] overflow-hidden rounded-[28px] border-4 border-white/60 bg-[#111827] shadow-2xl">
-          <Image
-            src="https://images.unsplash.com/photo-1556761175-b413da4baf72?w=900&h=1100&fit=crop"
-            alt="A business owner reviewing financial records with a bookkeeper"
-            fill
-            priority
-            className="object-cover"
-            sizes="(max-width: 1024px) 100vw, 40vw"
-          />
+
+        <div className="relative mx-auto w-full max-w-md md:max-w-none">
+          <div className="relative aspect-[16/10] overflow-hidden rounded-[28px] border-4 border-white bg-[#111827] shadow-2xl shadow-black/20 md:aspect-[4/5]">
+            <Image
+              src="https://images.unsplash.com/photo-1460925895917-afdab827c52f?w=900&h=1100&fit=crop"
+              alt="A laptop showing charts and figures in a financial report"
+              fill
+              priority
+              className="object-cover"
+              sizes="(max-width: 768px) 100vw, 40vw"
+            />
+          </div>
+          <div className="absolute -bottom-5 left-4 right-4 hidden rounded-2xl bg-white p-4 shadow-xl shadow-black/15 sm:block md:-left-6 md:right-auto md:w-72">
+            <p className="flex items-center gap-2 font-display text-sm font-extrabold text-[#111827]">
+              <span aria-hidden="true" className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#FACC15]"><FileBarChart2 className="h-4 w-4" /></span>
+              <span>Monthly report</span>
+            </p>
+            <ul className="mt-3 flex flex-wrap gap-1.5">
+              {reportParts.map((part) => (
+                <li key={part} className="rounded-full border border-slate-200 bg-[#f5f7fa] px-2.5 py-1 text-[11px] font-bold text-slate-700">{part}</li>
+              ))}
+            </ul>
+          </div>
         </div>
       </div>
     </section>
