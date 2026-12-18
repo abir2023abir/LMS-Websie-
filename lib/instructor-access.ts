@@ -1,4 +1,4 @@
-import { kvGet, kvSet } from '@/lib/kv-store';
+import { kvGet, kvMapSet } from '@/lib/kv-store';
 import { cleanTabs, PANEL_TABS, type PanelTab } from '@/lib/panel-tabs';
 
 const KEY = 'instructor-access';
@@ -18,10 +18,9 @@ export async function tabsForInstructor(email: string): Promise<PanelTab[]> {
 }
 
 export async function saveInstructorTabs(email: string, tabs: unknown) {
-  const all = await listInstructorAccess();
-  all[email.toLowerCase()] = cleanTabs(tabs);
-  await kvSet(KEY, all);
-  return all[email.toLowerCase()];
+  const clean = cleanTabs(tabs);
+  await kvMapSet(KEY, email.toLowerCase(), clean);
+  return clean;
 }
 
 export const everyPanelTab = () => [...PANEL_TABS];

@@ -1,6 +1,6 @@
 import type { CourseSchema } from '@/types/course';
 import { featuredCourses } from '@/lib/data';
-import { kvGet, kvSet } from '@/lib/kv-store';
+import { kvGet, kvUpdate } from '@/lib/kv-store';
 
 // Courses live in kv-store (Supabase app_kv on Vercel, a local file in development).
 // Until a course is created or deleted, the built-in catalogue in lib/data is used.
@@ -46,8 +46,8 @@ export async function createCourse(courseData: Omit<CourseSchema, 'id' | 'create
     createdAt: now,
     updatedAt: now,
   } as CourseSchema;
-  const list = (await readCourses()).filter((c) => c.id !== courseId);
-  await kvSet(COURSES_KEY, [course, ...list]);
+  const start = await readCourses();
+  await kvUpdate<CourseSchema[]>(COURSES_KEY, start, (saved) => [course, ...(Array.isArray(saved) ? saved : start).filter((c) => c.id !== courseId)]);
   return courseId;
 }
 
@@ -76,8 +76,10 @@ export async function getCoursesByInstructor(instructorId: string): Promise<Cour
  * Deletes a course by ID.
  */
 export async function deleteCourse(courseId: string): Promise<boolean> {
-  const list = await readCourses();
-  if (!list.some((c) => c.id === courseId)) return true;
-  await kvSet(COURSES_KEY, list.filter((c) => c.id !== courseId));
+  const start = await readCourses();
+  await kvUpdate<CourseSchema[]>(COURSES_KEY, start, (saved) => {
+    const list = Array.isArray(saved) ? saved : start;
+    return list.some((c) => c.id === courseId) ? list.filter((c) => c.id !== courseId) : undefined;
+  });
   return true;
 }

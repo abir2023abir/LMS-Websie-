@@ -1,4 +1,5 @@
-import { kvGet, kvSet } from '@/lib/kv-store';
+import { kvGet } from '@/lib/kv-store';
+import { defineCollection } from '@/lib/records';
 import { EDUCATION_STATUSES, RELATIONS, type EnrollmentDetails } from '@/lib/enrollment-form-fields';
 
 export type EnrollmentForm = EnrollmentDetails & {
@@ -15,9 +16,26 @@ const clean = (value: unknown, max: number) => String(value ?? '').trim().slice(
 const phoneOk = (value: string) => /^\+?\d{10,15}$/.test(value.replace(/[\s-]/g, ''));
 const emailOk = (value: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
 
-export async function listEnrollmentForms(): Promise<EnrollmentForm[]> {
+type StoredForm = EnrollmentForm & { id: string };
+const formId = (form: Pick<EnrollmentForm, 'studentId' | 'courseId'>) => `${form.studentId}:${form.courseId}`;
+
+/** Forms saved before each had its own row: one list, newest first, without ids. */
+async function legacyForms(): Promise<StoredForm[]> {
   const list = await kvGet<EnrollmentForm[]>(KEY, []);
-  return Array.isArray(list) ? list : [];
+  const seen = new Set<string>();
+  return (Array.isArray(list) ? list : [])
+    .map((form) => ({ ...form, id: formId(form) }))
+    .filter((form) => !seen.has(form.id) && Boolean(seen.add(form.id)));
+}
+
+const forms = defineCollection<StoredForm>({
+  name: 'enrollment-forms', blobKey: 'enrollment-form-records', order: 'newest-first',
+  studentId: (form) => form.studentId, courseId: (form) => form.courseId,
+  legacy: legacyForms,
+});
+
+export async function listEnrollmentForms(): Promise<EnrollmentForm[]> {
+  return forms.list();
 }
 
 /** Checks one submitted form; throws a message the student can act on. */
@@ -60,6 +78,5 @@ export function cleanDetails(input: Record<string, unknown>, paid: boolean): Enr
 
 /** One form per student and course; sending it again replaces the earlier one. */
 export async function saveEnrollmentForm(form: EnrollmentForm) {
-  const list = (await listEnrollmentForms()).filter((item) => !(item.studentId === form.studentId && item.courseId === form.courseId));
-  await kvSet(KEY, [form, ...list].slice(0, 20000));
+  await forms.put({ ...form, id: formId(form) });
 }

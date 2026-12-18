@@ -1,6 +1,6 @@
 import fs from 'fs';
 import { dataPath } from '@/lib/data-dir';
-import { kvGet, kvSet } from '@/lib/kv-store';
+import { defineCollection } from '@/lib/records';
 import { getOffer, type ServiceOffer } from '@/lib/service-catalog';
 
 export type RequestStatus = 'new' | 'progress' | 'done';
@@ -35,13 +35,12 @@ function readLegacyFile(): ServiceRequest[] {
   }
 }
 
-async function readAll(): Promise<ServiceRequest[]> {
-  return (await kvGet<ServiceRequest[] | null>(KEY, null)) ?? readLegacyFile();
-}
+const requests = defineCollection<ServiceRequest>({
+  name: 'service-requests', blobKey: KEY, order: 'newest-first',
+  legacy: async () => readLegacyFile(),
+});
 
-async function writeAll(list: ServiceRequest[]) {
-  await kvSet(KEY, list);
-}
+const newId = (prefix: string) => `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
 
 function asStatus(value: unknown): RequestStatus {
   return value === 'progress' || value === 'done' ? value : 'new';
@@ -73,7 +72,7 @@ export async function createServiceRequest(input: {
   const createdAt = new Date().toISOString();
   const message = input.message.trim();
   const record: ServiceRequest = {
-    id: `req-${Date.now()}`,
+    id: newId('req'),
     planId: offer.id,
     planName: offer.name,
     price,
@@ -83,61 +82,59 @@ export async function createServiceRequest(input: {
     email: input.email.trim(),
     message,
     status: 'new',
-    thread: [{ id: `msg-${Date.now()}`, from: 'customer', text: message, at: createdAt }],
+    thread: [{ id: newId('msg'), from: 'customer', text: message, at: createdAt }],
     createdAt,
   };
 
-  await writeAll([record, ...(await readAll()).filter((item) => item.id !== record.id)]);
+  await requests.put(record);
   return record;
 }
 
 export async function listServiceRequests(): Promise<ServiceRequest[]> {
-  return (await readAll())
+  return (await requests.list())
     .map((item) => normalizeRequest(item))
     .sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1));
 }
 
 export async function getServiceRequest(id: string) {
-  const list = await listServiceRequests();
-  return list.find((item) => item.id === id) || null;
+  const item = await requests.get(id);
+  return item ? normalizeRequest(item) : null;
 }
 
 export async function updateServiceRequest(
   id: string,
   patch: Partial<Pick<ServiceRequest, 'name' | 'phone' | 'email' | 'message' | 'status'>>
 ) {
-  const list = (await listServiceRequests()).map((item) => {
-    if (item.id !== id) return item;
+  const next = await requests.update(id, (current) => {
+    if (!current) return undefined;
+    const item = normalizeRequest(current);
     const clean = Object.fromEntries(Object.entries(patch).filter(([, value]) => value !== undefined));
-    const next = { ...item, ...clean } as ServiceRequest;
-    if (typeof patch.message === 'string' && next.thread[0]?.from === 'customer') {
-      next.thread = [{ ...next.thread[0], text: patch.message }, ...next.thread.slice(1)];
+    const changed = { ...item, ...clean } as ServiceRequest;
+    if (typeof patch.message === 'string' && changed.thread[0]?.from === 'customer') {
+      changed.thread = [{ ...changed.thread[0], text: patch.message }, ...changed.thread.slice(1)];
     }
-    return next;
+    return changed;
   });
-  if (!list.some((item) => item.id === id)) throw new Error('Request not found.');
-  await writeAll(list);
-  return list.find((item) => item.id === id)!;
+  if (!next) throw new Error('Request not found.');
+  return normalizeRequest(next);
 }
 
 export async function replyToServiceRequest(id: string, from: 'admin' | 'customer', text: string, email?: string) {
   const clean = text.trim();
   if (!clean) throw new Error('Write a message first.');
-  const current = await getServiceRequest(id);
-  if (!current) throw new Error('Request not found.');
-  if (from === 'customer' && email && current.email.toLowerCase() !== email.trim().toLowerCase()) {
-    throw new Error('This request belongs to another email.');
-  }
-  const message: RequestMessage = { id: `msg-${Date.now()}`, from, text: clean, at: new Date().toISOString() };
-  const status: RequestStatus = from === 'admin' && current.status === 'new' ? 'progress' : current.status;
-  const next: ServiceRequest = { ...current, status, thread: [...current.thread, message] };
-
-  const list = (await listServiceRequests()).map((item) => (item.id === id ? next : item));
-  await writeAll(list);
-  return next;
+  const message: RequestMessage = { id: newId('msg'), from, text: clean, at: new Date().toISOString() };
+  const next = await requests.update(id, (saved) => {
+    if (!saved) throw new Error('Request not found.');
+    const current = normalizeRequest(saved);
+    if (from === 'customer' && email && current.email.toLowerCase() !== email.trim().toLowerCase()) {
+      throw new Error('This request belongs to another email.');
+    }
+    const status: RequestStatus = from === 'admin' && current.status === 'new' ? 'progress' : current.status;
+    return { ...current, status, thread: [...current.thread, message] };
+  });
+  return next!;
 }
 
 export async function deleteServiceRequest(id: string) {
-  const list = (await listServiceRequests()).filter((item) => item.id !== id);
-  await writeAll(list);
+  await requests.remove(id);
 }

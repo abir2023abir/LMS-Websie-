@@ -1,4 +1,5 @@
-import { kvGet, kvSet } from '@/lib/kv-store';
+import { kvGet, kvListPut, kvListRemove, kvSet } from '@/lib/kv-store';
+import { defineCollection } from '@/lib/records';
 
 // Lesson assignments: each belongs to a course → module → lesson. Students answer
 // with text and/or a file; mentors and admins review, score and give feedback.
@@ -40,6 +41,10 @@ export type AssignmentSubmission = {
 
 const ASSIGNMENTS_KEY = 'lesson-assignments';
 const SUBMISSIONS_KEY = 'assignment-submissions';
+const submissions = defineCollection<AssignmentSubmission>({
+  name: 'assignment-submissions', blobKey: SUBMISSIONS_KEY, order: 'newest-first',
+  studentId: (item) => item.studentId, courseId: (item) => item.courseId,
+});
 const uid = (prefix: string) => `${prefix}-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 const clean = (value: unknown, max: number) => String(value ?? '').trim().slice(0, max);
 
@@ -55,32 +60,30 @@ export async function saveAssignment(input: Partial<LessonAssignment>): Promise<
   if (!title) throw new Error('Give the assignment a title.');
   if (!instructions) throw new Error('Write the instructions for students.');
   const dueDate = /^\d{4}-\d{2}-\d{2}$/.test(String(input.dueDate || '')) ? String(input.dueDate) : '';
-  const list = await listAssignments();
-  const existing = input.id ? list.find((item) => item.id === input.id) : undefined;
-  const now = new Date().toISOString();
-  const assignment: LessonAssignment = {
-    id: existing?.id || uid('asg'),
-    courseId: String(input.courseId), courseTitle: clean(input.courseTitle, 200),
-    moduleId: String(input.moduleId), moduleTitle: clean(input.moduleTitle, 200),
-    lessonId: String(input.lessonId), lessonTitle: clean(input.lessonTitle, 200),
-    title, instructions, dueDate,
-    maxScore: Math.min(1000, Math.max(1, Math.round(Number(input.maxScore) || 100))),
-    allowFile: input.allowFile !== false,
-    published: Boolean(input.published),
-    createdAt: existing?.createdAt || now,
-    updatedAt: now,
-  };
-  await kvSet(ASSIGNMENTS_KEY, existing ? list.map((item) => (item.id === assignment.id ? assignment : item)) : [assignment, ...list]);
-  return assignment;
+  const newId = uid('asg');
+  return kvListPut<LessonAssignment>(ASSIGNMENTS_KEY, input.id, (existing) => {
+    const now = new Date().toISOString();
+    return {
+      id: existing?.id || newId,
+      courseId: String(input.courseId), courseTitle: clean(input.courseTitle, 200),
+      moduleId: String(input.moduleId), moduleTitle: clean(input.moduleTitle, 200),
+      lessonId: String(input.lessonId), lessonTitle: clean(input.lessonTitle, 200),
+      title, instructions, dueDate,
+      maxScore: Math.min(1000, Math.max(1, Math.round(Number(input.maxScore) || 100))),
+      allowFile: input.allowFile !== false,
+      published: Boolean(input.published),
+      createdAt: existing?.createdAt || now,
+      updatedAt: now,
+    };
+  });
 }
 
 export async function deleteAssignment(id: string) {
-  await kvSet(ASSIGNMENTS_KEY, (await listAssignments()).filter((item) => item.id !== id));
+  await kvListRemove<LessonAssignment>(ASSIGNMENTS_KEY, (item) => item.id === id);
 }
 
-export async function listSubmissions(): Promise<AssignmentSubmission[]> {
-  const list = await kvGet<AssignmentSubmission[]>(SUBMISSIONS_KEY, []);
-  return Array.isArray(list) ? list : [];
+export async function listSubmissions(studentId?: string): Promise<AssignmentSubmission[]> {
+  return submissions.list(studentId ? { studentId } : undefined);
 }
 
 /* Files are kept as data URLs under their own key (Vercel accepts uploads up to ~4 MB). */
@@ -109,30 +112,32 @@ export async function readSubmissionFile(id: string) {
 export async function submitAssignment(assignment: LessonAssignment, student: { id: string; name: string; email: string }, input: { text: string; fileId?: string; fileName?: string }) {
   const text = clean(input.text, 10000);
   if (!text && !input.fileId) throw new Error('Write your answer or attach a file.');
-  const list = await listSubmissions();
-  const existing = list.find((item) => item.assignmentId === assignment.id && item.studentId === student.id);
-  if (existing?.status === 'graded') throw new Error('This assignment has already been graded.');
   const now = new Date().toISOString();
   const late = Boolean(assignment.dueDate) && now.slice(0, 10) > assignment.dueDate;
-  const submission: AssignmentSubmission = {
-    id: existing?.id || uid('sub'),
-    assignmentId: assignment.id, courseId: assignment.courseId, lessonId: assignment.lessonId,
-    studentId: student.id, studentName: student.name, studentEmail: student.email,
-    text, fileId: input.fileId || existing?.fileId || '', fileName: input.fileName || existing?.fileName || '',
-    late, status: 'submitted', score: null, feedback: existing?.feedback || '',
-    submittedAt: now, reviewedAt: existing?.reviewedAt || '',
-  };
-  await kvSet(SUBMISSIONS_KEY, existing ? list.map((item) => (item.id === submission.id ? submission : item)) : [submission, ...list]);
-  return submission;
+  // One submission per student and assignment; older ones were saved under a random id.
+  const earlier = (await listSubmissions(student.id)).find((item) => item.assignmentId === assignment.id);
+  const id = earlier?.id || `sub-${assignment.id}-${student.id}`.replace(/[^a-z0-9-]/gi, '_');
+  const saved = await submissions.update(id, (existing) => {
+    if (existing?.status === 'graded') throw new Error('This assignment has already been graded.');
+    return {
+      id,
+      assignmentId: assignment.id, courseId: assignment.courseId, lessonId: assignment.lessonId,
+      studentId: student.id, studentName: student.name, studentEmail: student.email,
+      text, fileId: input.fileId || existing?.fileId || '', fileName: input.fileName || existing?.fileName || '',
+      late, status: 'submitted', score: null, feedback: existing?.feedback || '',
+      submittedAt: now, reviewedAt: existing?.reviewedAt || '',
+    };
+  });
+  return saved!;
 }
 
 export async function reviewSubmission(id: string, input: { status: SubmissionStatus; score: number | null; feedback: string }, maxScore: number) {
-  const list = await listSubmissions();
-  const current = list.find((item) => item.id === id);
-  if (!current) throw new Error('Submission not found.');
   const score = input.status === 'graded' && input.score !== null ? Math.min(maxScore, Math.max(0, Math.round(Number(input.score)))) : null;
   if (input.status === 'graded' && score === null) throw new Error('Enter a score to grade this submission.');
-  const next: AssignmentSubmission = { ...current, status: input.status, score, feedback: clean(input.feedback, 4000), reviewedAt: new Date().toISOString() };
-  await kvSet(SUBMISSIONS_KEY, list.map((item) => (item.id === id ? next : item)));
+  const next = await submissions.update(id, (current) => {
+    if (!current) return undefined;
+    return { ...current, status: input.status, score, feedback: clean(input.feedback, 4000), reviewedAt: new Date().toISOString() };
+  });
+  if (!next) throw new Error('Submission not found.');
   return next;
 }
