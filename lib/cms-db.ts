@@ -1,4 +1,4 @@
-import { kvGet, kvSet } from '@/lib/kv-store';
+import { kvGet, kvSet, withLock } from '@/lib/kv-store';
 
 // CMS content is kept with kv-store (Supabase app_kv on Vercel, a local file in development).
 const localId = (prefix: string) => `${prefix}-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
@@ -15,29 +15,36 @@ async function localList<T extends { id?: string }>(name: string, defaults: T[])
   return value;
 }
 
+// Each list is changed one request at a time, so two visitors sending a form together both get saved.
 async function localCreate<T extends { id?: string }>(name: string, defaults: T[], data: T): Promise<string> {
-  cmsCache.delete(name);
-  const id = localId(name);
-  await kvSet(`cms-${name}`, [...(await localList(name, defaults)), { ...data, id, updatedAt: new Date().toISOString() }]);
-  cmsCache.delete(name); // the read above cached the list as it was before this write
-  return id;
+  return withLock(`cms-${name}`, async () => {
+    cmsCache.delete(name);
+    const id = localId(name);
+    await kvSet(`cms-${name}`, [...(await localList(name, defaults)), { ...data, id, updatedAt: new Date().toISOString() }]);
+    cmsCache.delete(name); // the read above cached the list as it was before this write
+    return id;
+  });
 }
 
 async function localUpdate<T extends { id?: string }>(name: string, defaults: T[], id: string, data: Partial<T>): Promise<boolean> {
-  cmsCache.delete(name);
-  const list = await localList(name, defaults);
-  if (!list.some((item) => item.id === id)) return false;
-  await kvSet(`cms-${name}`, list.map((item) => (item.id === id ? { ...item, ...data, updatedAt: new Date().toISOString() } : item)));
-  cmsCache.delete(name);
-  return true;
+  return withLock(`cms-${name}`, async () => {
+    cmsCache.delete(name);
+    const list = await localList(name, defaults);
+    if (!list.some((item) => item.id === id)) return false;
+    await kvSet(`cms-${name}`, list.map((item) => (item.id === id ? { ...item, ...data, updatedAt: new Date().toISOString() } : item)));
+    cmsCache.delete(name);
+    return true;
+  });
 }
 
 async function localDelete<T extends { id?: string }>(name: string, defaults: T[], id: string): Promise<boolean> {
-  cmsCache.delete(name);
-  const list = await localList(name, defaults);
-  await kvSet(`cms-${name}`, list.filter((item) => item.id !== id));
-  cmsCache.delete(name);
-  return true;
+  return withLock(`cms-${name}`, async () => {
+    cmsCache.delete(name);
+    const list = await localList(name, defaults);
+    await kvSet(`cms-${name}`, list.filter((item) => item.id !== id));
+    cmsCache.delete(name);
+    return true;
+  });
 }
 
 // ==================== HERO SECTION ====================

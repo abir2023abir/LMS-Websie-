@@ -84,6 +84,53 @@ export async function kvSet<T>(key: string, value: T): Promise<void> {
   cache.set(key, { at: Date.now(), value: copy(value) });
 }
 
+/**
+ * Everything saved under keys that start with `prefix`, newest first (at most `limit`).
+ * Lets each student keep their own small record instead of one giant shared list.
+ * Keep `_` and `%` out of prefixes: the database reads them as wildcards.
+ */
+export async function kvList<T>(prefix: string, limit = 5000): Promise<T[]> {
+  if (!useSupabase) {
+    try {
+      const wanted = path.basename(fileFor(prefix)).replace(/\.json$/, '');
+      const dir = path.dirname(fileFor(prefix));
+      const files = fs.readdirSync(dir).filter((name) => name.startsWith(wanted) && name.endsWith('.json'));
+      return files
+        .map((name) => ({ name, at: fs.statSync(path.join(dir, name)).mtimeMs }))
+        .sort((a, b) => b.at - a.at)
+        .slice(0, limit)
+        .map((file) => JSON.parse(fs.readFileSync(path.join(dir, file.name), 'utf8')) as T);
+    } catch {
+      return [];
+    }
+  }
+  try {
+    const url = `${supabaseUrl}/rest/v1/app_kv?key=like.${encodeURIComponent(prefix)}*&select=data&order=updated_at.desc&limit=${Math.max(1, Math.min(limit, 10000))}`;
+    const res = await fetch(url, { headers: headers(), cache: 'no-store' });
+    if (!res.ok) throw new Error(`status ${res.status}`);
+    return ((await res.json()) as { data: T }[]).map((row) => row.data).filter((value) => value !== null && value !== undefined);
+  } catch (error) {
+    console.error(`[kv-store] Supabase listing of "${prefix}*" failed:`, error);
+    return [];
+  }
+}
+
+// One change at a time per key inside this server, so two requests that arrive together
+// (for example the buyer's return page and the payment gateway's notice) cannot both
+// read the same old value and overwrite each other.
+const locks = new Map<string, Promise<unknown>>();
+export async function withLock<T>(name: string, work: () => Promise<T>): Promise<T> {
+  const previous = locks.get(name) || Promise.resolve();
+  const run = previous.catch(() => undefined).then(work);
+  const tail = run.catch(() => undefined);
+  locks.set(name, tail);
+  try {
+    return await run;
+  } finally {
+    if (locks.get(name) === tail) locks.delete(name);
+  }
+}
+
 /** Whether the store can be used: false on Vercel until supabase/app_kv.sql has been run. */
 export async function kvHealth(): Promise<{ ok: boolean; mode: 'supabase' | 'file'; message?: string }> {
   if (!useSupabase) return { ok: true, mode: 'file' };

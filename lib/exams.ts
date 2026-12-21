@@ -1,4 +1,4 @@
-import { kvGet, kvSet } from '@/lib/kv-store';
+import { kvGet, kvList, kvSet, withLock } from '@/lib/kv-store';
 
 // Timed exams for a whole course, one module, or one lesson. Questions are marked on
 // the server; the time limit is enforced on the server too.
@@ -39,7 +39,11 @@ export type ExamAttempt = {
 };
 
 const EXAMS_KEY = 'exams';
+// Old installs kept every attempt of every student in this one list (cut off at 10,000, and every
+// autosave rewrote it for everybody). It is now only read; each student has their own record.
 const ATTEMPTS_KEY = 'exam-attempts';
+const STUDENT_ATTEMPTS = 'exam-attempts-s:';
+const MAX_ATTEMPTS_KEPT = 300;
 const GRACE_MS = 60 * 1000;
 const uid = (prefix: string) => `${prefix}-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 const clean = (value: unknown, max: number) => String(value ?? '').trim().slice(0, max);
@@ -102,13 +106,35 @@ export async function deleteExam(id: string) {
   await kvSet(EXAMS_KEY, (await listExams()).filter((item) => item.id !== id));
 }
 
-export async function listExamAttempts(): Promise<ExamAttempt[]> {
+const newestFirst = (a: ExamAttempt, b: ExamAttempt) => String(b.startedAt).localeCompare(String(a.startedAt));
+
+async function legacyAttempts(): Promise<ExamAttempt[]> {
   const list = await kvGet<ExamAttempt[]>(ATTEMPTS_KEY, []);
   return Array.isArray(list) ? list : [];
 }
 
-async function writeAttempts(list: ExamAttempt[]) {
-  await kvSet(ATTEMPTS_KEY, list.slice(0, 10000));
+function mergeAttempts(current: ExamAttempt[], legacy: ExamAttempt[]) {
+  const seen = new Set(current.map((attempt) => attempt.id));
+  return [...current, ...legacy.filter((attempt) => !seen.has(attempt.id))].sort(newestFirst);
+}
+
+/** One student's attempts (their own record, plus anything still in the old shared list). */
+async function readStudent(studentId: string): Promise<ExamAttempt[]> {
+  const mine = await kvGet<ExamAttempt[]>(`${STUDENT_ATTEMPTS}${studentId}`, []);
+  const legacy = (await legacyAttempts()).filter((attempt) => attempt.studentId === studentId);
+  return mergeAttempts(Array.isArray(mine) ? mine : [], legacy);
+}
+
+async function writeStudent(studentId: string, list: ExamAttempt[]) {
+  const sorted = [...list].sort(newestFirst);
+  // A pass is never dropped, so an unlocked lesson cannot lock itself again.
+  await kvSet(`${STUDENT_ATTEMPTS}${studentId}`, sorted.length > MAX_ATTEMPTS_KEPT ? sorted.filter((item, index) => index < MAX_ATTEMPTS_KEPT || (item.status === 'submitted' && item.passed)) : sorted);
+}
+
+/** Every attempt of the most recently active students, for the admin dashboards. Nothing is saved here. */
+export async function listExamAttempts(): Promise<ExamAttempt[]> {
+  const shards = await kvList<ExamAttempt[]>(STUDENT_ATTEMPTS, 5000);
+  return mergeAttempts(shards.filter(Array.isArray).flat(), await legacyAttempts());
 }
 
 export function examWindow(exam: Exam, now = new Date()) {
@@ -126,8 +152,8 @@ function grade(exam: Exam, attempt: ExamAttempt, answers: Record<string, number>
   return { ...attempt, answers, score, total, percent, passed: percent >= exam.passMark, status: 'submitted', submittedAt: new Date().toISOString() };
 }
 
-/** Submits any attempt whose time ran out (with what was answered so far: nothing). */
-async function closeExpired(list: ExamAttempt[], exams: Exam[]) {
+/** Submits any attempt whose time ran out (with what was answered so far). Changes nothing in storage. */
+function closeExpired(list: ExamAttempt[], exams: Exam[]) {
   let changed = false;
   const now = Date.now();
   const next = list.map((attempt) => {
@@ -136,23 +162,35 @@ async function closeExpired(list: ExamAttempt[], exams: Exam[]) {
     changed = true;
     return exam ? grade(exam, attempt, attempt.answers || {}) : { ...attempt, status: 'submitted' as const, submittedAt: new Date().toISOString() };
   });
-  if (changed) await writeAttempts(next);
-  return next;
+  return { list: next, changed };
+}
+
+/**
+ * Changes one student's attempts, one request at a time. Only that student's own record is
+ * rewritten, so students taking exams together never overwrite each other's answers.
+ */
+async function changeStudent<T>(studentId: string, work: (list: ExamAttempt[], exams: Exam[]) => { list: ExamAttempt[]; result: T }): Promise<T> {
+  return withLock(`${STUDENT_ATTEMPTS}${studentId}`, async () => {
+    const [exams, stored] = await Promise.all([listExams(), readStudent(studentId)]);
+    const closed = closeExpired(stored, exams);
+    const done = work(closed.list, exams);
+    if (closed.changed || done.list !== closed.list) await writeStudent(studentId, done.list);
+    return done.result;
+  });
 }
 
 export async function attemptsFor(studentId?: string) {
-  const [exams, raw] = await Promise.all([listExams(), listExamAttempts()]);
-  const list = await closeExpired(raw, exams);
-  return studentId ? list.filter((attempt) => attempt.studentId === studentId) : list;
+  if (studentId) return changeStudent(studentId, (list) => ({ list, result: list }));
+  const [exams, all] = await Promise.all([listExams(), listExamAttempts()]);
+  return closeExpired(all, exams).list;
 }
 
 /** Starts (or resumes) an attempt and returns the questions without answers. */
 export async function startAttempt(exam: Exam, student: { id: string; name: string; email: string }) {
   if (examWindow(exam) !== 'open') throw new Error('This exam is not open right now.');
-  const mine = await attemptsFor(student.id);
-  const ongoing = mine.find((attempt) => attempt.examId === exam.id && attempt.status === 'in-progress');
-  let attempt = ongoing;
-  if (!attempt) {
+  const attempt = await changeStudent(student.id, (mine) => {
+    const ongoing = mine.find((item) => item.examId === exam.id && item.status === 'in-progress');
+    if (ongoing) return { list: mine, result: ongoing };
     const used = mine.filter((item) => item.examId === exam.id).length;
     if (exam.maxAttempts && used >= exam.maxAttempts) throw new Error('You have used all your attempts for this exam.');
     const order = exam.questions.map((question) => question.id);
@@ -160,14 +198,14 @@ export async function startAttempt(exam: Exam, student: { id: string; name: stri
     const started = new Date();
     let deadline = new Date(started.getTime() + exam.durationMinutes * 60 * 1000);
     if (exam.closesAt && deadline > new Date(exam.closesAt)) deadline = new Date(exam.closesAt);
-    attempt = {
+    const created: ExamAttempt = {
       id: uid('attempt'), examId: exam.id, courseId: exam.courseId,
       studentId: student.id, studentName: student.name, studentEmail: student.email,
       questionOrder: order, startedAt: started.toISOString(), deadline: deadline.toISOString(), submittedAt: '',
       answers: {}, score: 0, total: totalPoints(exam), percent: 0, passed: false, status: 'in-progress',
     };
-    await writeAttempts([attempt, ...(await listExamAttempts())]);
-  }
+    return { list: [created, ...mine], result: created };
+  });
   const byId = new Map(exam.questions.map((question) => [question.id, question]));
   return {
     attemptId: attempt.id,
@@ -179,21 +217,22 @@ export async function startAttempt(exam: Exam, student: { id: string; name: stri
 
 /** Saves answers mid-exam so a refresh or lost connection does not lose work. */
 export async function saveProgress(attemptId: string, studentId: string, answers: Record<string, number>) {
-  const list = await listExamAttempts();
-  const attempt = list.find((item) => item.id === attemptId && item.studentId === studentId);
-  if (!attempt || attempt.status !== 'in-progress') return;
-  if (Date.now() > new Date(attempt.deadline).getTime() + GRACE_MS) return;
-  await writeAttempts(list.map((item) => (item.id === attemptId ? { ...item, answers } : item)));
+  await changeStudent(studentId, (mine) => {
+    const attempt = mine.find((item) => item.id === attemptId);
+    if (!attempt || attempt.status !== 'in-progress') return { list: mine, result: undefined };
+    if (Date.now() > new Date(attempt.deadline).getTime() + GRACE_MS) return { list: mine, result: undefined };
+    return { list: mine.map((item) => (item.id === attemptId ? { ...item, answers } : item)), result: undefined };
+  });
 }
 
 export async function submitAttempt(exam: Exam, attemptId: string, studentId: string, answers: Record<string, number>) {
-  const list = await listExamAttempts();
-  const attempt = list.find((item) => item.id === attemptId && item.studentId === studentId && item.examId === exam.id);
-  if (!attempt) throw new Error('Exam attempt not found.');
-  if (attempt.status === 'submitted') return attempt;
-  // After the deadline (plus a minute's grace) only the answers saved in time count.
-  const late = Date.now() > new Date(attempt.deadline).getTime() + GRACE_MS;
-  const graded = grade(exam, attempt, late ? attempt.answers || {} : answers);
-  await writeAttempts(list.map((item) => (item.id === attemptId ? graded : item)));
-  return graded;
+  return changeStudent(studentId, (mine) => {
+    const attempt = mine.find((item) => item.id === attemptId && item.examId === exam.id);
+    if (!attempt) throw new Error('Exam attempt not found.');
+    if (attempt.status === 'submitted') return { list: mine, result: attempt };
+    // After the deadline (plus a minute's grace) only the answers saved in time count.
+    const late = Date.now() > new Date(attempt.deadline).getTime() + GRACE_MS;
+    const graded = grade(exam, attempt, late ? attempt.answers || {} : answers);
+    return { list: mine.map((item) => (item.id === attemptId ? graded : item)), result: graded };
+  });
 }

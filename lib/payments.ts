@@ -1,4 +1,4 @@
-import { kvGet, kvSet } from '@/lib/kv-store';
+import { kvGet, kvSet, withLock } from '@/lib/kv-store';
 
 /* ─────────────────────────────────────────────
    Payment settings (admin → Payments)
@@ -105,31 +105,45 @@ export async function findPayment(predicate: (payment: PaymentRecord) => boolean
 
 const grantsAccess = (status: PaymentStatus) => status === 'paid' || status === 'approved';
 
+const PAYMENTS_LOCK = 'payments-list';
+
 export async function savePayment(input: Partial<PaymentRecord> & { studentName: string; courseTitle: string }): Promise<PaymentRecord> {
-  const list = await listPayments();
-  const existing = input.id ? list.find((item) => item.id === input.id) : undefined;
-  const now = new Date().toISOString();
-  const source = input.source || existing?.source || 'manual';
-  const record: PaymentRecord = {
-    id: existing?.id || input.id || uid('pay'),
-    studentId: input.studentId ?? existing?.studentId ?? '',
-    studentName: input.studentName.trim(),
-    studentEmail: (input.studentEmail ?? existing?.studentEmail ?? '').trim(),
-    courseId: input.courseId ?? existing?.courseId ?? '',
-    courseTitle: input.courseTitle.trim(),
-    amount: Number(input.amount ?? existing?.amount) || 0,
-    method: (input.method ?? existing?.method ?? '').trim() || (source === 'sslcommerz' ? 'SSLCommerz' : 'Personal bKash'),
-    status: input.status || existing?.status || 'pending',
-    transactionId: (input.transactionId ?? existing?.transactionId ?? '').trim(),
-    senderNumber: (input.senderNumber ?? existing?.senderNumber ?? '').trim(),
-    screenshot: input.screenshot ?? existing?.screenshot ?? '',
-    source,
-    createdAt: existing?.createdAt || now,
-    updatedAt: now,
-  };
-  if (!record.studentName || !record.courseTitle) throw new Error('Student and course are required.');
-  await writePayments(existing ? list.map((item) => (item.id === record.id ? record : item)) : [record, ...list]);
-  if (grantsAccess(record.status) && record.studentId && record.courseId) await grantEnrollment(record.studentId, record.courseId);
+  // The list is read, changed and written back one request at a time. The buyer's return page and the
+  // gateway's own notice usually arrive together, and without this they overwrite each other's change.
+  const { record, before } = await withLock(PAYMENTS_LOCK, async () => {
+    const list = await listPayments();
+    const existing = input.id ? list.find((item) => item.id === input.id) : undefined;
+    const now = new Date().toISOString();
+    const source = input.source || existing?.source || 'manual';
+    const next: PaymentRecord = {
+      id: existing?.id || input.id || uid('pay'),
+      studentId: input.studentId ?? existing?.studentId ?? '',
+      studentName: input.studentName.trim(),
+      studentEmail: (input.studentEmail ?? existing?.studentEmail ?? '').trim(),
+      courseId: input.courseId ?? existing?.courseId ?? '',
+      courseTitle: input.courseTitle.trim(),
+      amount: Number(input.amount ?? existing?.amount) || 0,
+      method: (input.method ?? existing?.method ?? '').trim() || (source === 'sslcommerz' ? 'SSLCommerz' : 'Personal bKash'),
+      status: input.status || existing?.status || 'pending',
+      transactionId: (input.transactionId ?? existing?.transactionId ?? '').trim(),
+      senderNumber: (input.senderNumber ?? existing?.senderNumber ?? '').trim(),
+      screenshot: input.screenshot ?? existing?.screenshot ?? '',
+      source,
+      createdAt: existing?.createdAt || now,
+      updatedAt: now,
+    };
+    if (!next.studentName || !next.courseTitle) throw new Error('Student and course are required.');
+    await writePayments(existing ? list.map((item) => (item.id === next.id ? next : item)) : [next, ...list]);
+    return { record: next, before: existing };
+  });
+  if (grantsAccess(record.status) && record.studentId && record.courseId) {
+    await grantEnrollment(record.studentId, record.courseId);
+  } else if (before && grantsAccess(before.status) && record.studentId && record.courseId) {
+    // A payment that was approved and is now rejected, failed or pending no longer pays for the course,
+    // unless the student has another approved payment for it.
+    const stillPaid = (await listPayments()).some((item) => item.id !== record.id && item.studentId === record.studentId && item.courseId === record.courseId && grantsAccess(item.status));
+    if (!stillPaid) await revokeEnrollment(record.studentId, record.courseId);
+  }
   return record;
 }
 
@@ -141,9 +155,13 @@ export async function setPaymentStatus(id: string, status: PaymentStatus) {
 }
 
 export async function deletePayment(id: string) {
-  const list = await listPayments();
-  const payment = list.find((item) => item.id === id);
-  await writePayments(list.filter((item) => item.id !== id));
+  // Removing a payment from the ledger does not close the course for the student; use Students → Remove access for that.
+  const payment = await withLock(PAYMENTS_LOCK, async () => {
+    const list = await listPayments();
+    const found = list.find((item) => item.id === id);
+    await writePayments(list.filter((item) => item.id !== id));
+    return found;
+  });
   if (payment?.screenshot) await kvSet(`payment-proof-${payment.screenshot}`, null);
 }
 
@@ -202,24 +220,31 @@ export async function getEnrollments(studentId: string): Promise<string[]> {
 }
 
 export async function grantEnrollment(studentId: string, courseId: string) {
-  const current = await getEnrollments(studentId);
-  if (current.includes(courseId)) return;
-  const count = await enrollmentCount(courseId);
-  if (count >= COURSE_ENROLLMENT_CAP) {
-    throw new Error('This course is full. 100,000 students are already enrolled.');
-  }
-  const batch = Math.floor(count / ROSTER_BATCH);
-  const rosterKey = `enroll-roster:${courseId}:${batch}`;
-  const roster = await kvGet<string[]>(rosterKey, []);
-  await kvSet(rosterKey, [...roster, studentId]);
-  await kvSet(`enroll-count:${courseId}`, count + 1);
-  await kvSet(`enroll-student:${studentId}`, [...current, courseId]);
-  const indexed = await kvGet<string[]>('enroll-course-ids', []);
-  if (!indexed.includes(courseId)) await kvSet('enroll-course-ids', [...indexed, courseId]);
-  await kvSet(`enroll-at:${studentId}:${courseId}`, new Date().toISOString());
+  // One student at a time (so a double notice cannot enroll them twice) and one course roster at a time.
+  await withLock(`enroll-student:${studentId}`, async () => {
+    const current = await getEnrollments(studentId);
+    if (current.includes(courseId)) return;
+    await withLock(`enroll-course:${courseId}`, async () => {
+      const count = await enrollmentCount(courseId);
+      if (count >= COURSE_ENROLLMENT_CAP) {
+        throw new Error('This course is full. 100,000 students are already enrolled.');
+      }
+      const batch = Math.floor(count / ROSTER_BATCH);
+      const rosterKey = `enroll-roster:${courseId}:${batch}`;
+      const roster = await kvGet<string[]>(rosterKey, []);
+      if (!roster.includes(studentId)) await kvSet(rosterKey, [...roster, studentId]);
+      await kvSet(`enroll-count:${courseId}`, count + 1);
+    });
+    await kvSet(`enroll-student:${studentId}`, [...current, courseId]);
+    await withLock('enroll-course-index', async () => {
+      const indexed = await kvGet<string[]>('enroll-course-ids', []);
+      if (!indexed.includes(courseId)) await kvSet('enroll-course-ids', [...indexed, courseId]);
+    });
+    await kvSet(`enroll-at:${studentId}:${courseId}`, new Date().toISOString());
+  });
 }
 
-export async function revokeEnrollment(studentId: string, courseId: string) {
+async function revokeUnlocked(studentId: string, courseId: string) {
   const current = await getEnrollments(studentId);
   await kvSet(`enroll-student:${studentId}`, current.filter((id) => id !== courseId));
   const legacy = await legacyEnrollments();
@@ -238,6 +263,10 @@ export async function revokeEnrollment(studentId: string, courseId: string) {
     break;
   }
   if (current.includes(courseId)) await kvSet(`enroll-count:${courseId}`, Math.max(0, saved - 1));
+}
+
+export async function revokeEnrollment(studentId: string, courseId: string) {
+  await withLock(`enroll-student:${studentId}`, () => withLock(`enroll-course:${courseId}`, () => revokeUnlocked(studentId, courseId)));
 }
 
 export async function allEnrollments(): Promise<Record<string, string[]>> {

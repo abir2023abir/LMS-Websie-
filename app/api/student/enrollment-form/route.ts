@@ -12,7 +12,7 @@ export async function GET(request: Request) {
   const { profile, denied } = await requireRole('Student');
   if (denied) return denied;
   const courseId = new URL(request.url).searchParams.get('courseId') || '';
-  const mine = (await listEnrollmentForms()).filter((item) => item.studentId === profile.id);
+  const mine = await listEnrollmentForms(profile.id);
   const saved = mine.find((item) => item.courseId === courseId) || mine[0] || null;
   return NextResponse.json({
     success: true,

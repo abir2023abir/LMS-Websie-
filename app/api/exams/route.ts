@@ -21,6 +21,17 @@ async function examLocked(studentId: string, exam: Exam) {
 
 export const dynamic = 'force-dynamic';
 
+// Only real questions of this exam with a real choice are kept, so a crafted request cannot store junk or huge data.
+function cleanAnswers(exam: Exam, raw: unknown): Record<string, number> {
+  const given = raw && typeof raw === 'object' ? (raw as Record<string, unknown>) : {};
+  const kept: Record<string, number> = {};
+  for (const question of exam.questions) {
+    const value = given[question.id];
+    if (typeof value === 'number' && Number.isInteger(value) && value >= 0 && value < question.choices.length) kept[question.id] = value;
+  }
+  return kept;
+}
+
 // Exams from the signed-in student's enrolled courses, with their status and results.
 export async function GET() {
   const { profile, denied } = await requireRole('Student');
@@ -64,7 +75,7 @@ export async function POST(request: Request) {
     if (!(await getEnrollments(profile.id)).includes(exam.courseId)) {
       return NextResponse.json({ success: false, message: 'Enroll in this course to take its exams.' }, { status: 403 });
     }
-    const answers = (body.answers && typeof body.answers === 'object' ? body.answers : {}) as Record<string, number>;
+    const answers = cleanAnswers(exam, body.answers);
     if (body.action === 'start') {
       if (await examsRestricted(profile.id, exam.courseId)) throw new Error('Exams are paused for you in this course. Please contact your instructor.');
       if (await examLocked(profile.id, exam)) throw new Error(exam.lessonId || exam.moduleId ? 'Finish every earlier part of this lesson before the exam.' : 'Finish every lesson of the course before the final exam.');

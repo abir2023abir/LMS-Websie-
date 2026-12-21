@@ -27,6 +27,9 @@ export async function GET() {
 export async function POST(request: Request) {
   const staff = await staffIdentity();
   if (!staff) return staffDenied();
+  if (!staff.admin && staff.level === 'assistant') {
+    return NextResponse.json({ success: false, message: 'Assistant mentors can view requests but cannot approve, decline, unlock or extend.' }, { status: 403 });
+  }
   try {
     const body = await request.json();
     const allowed = await allowedCourses(staff);
