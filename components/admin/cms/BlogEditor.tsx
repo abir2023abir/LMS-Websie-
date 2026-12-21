@@ -7,6 +7,7 @@ import RichTextEditor from '../RichTextEditor';
 import type { BlogArticle } from '@/lib/cms-db';
 import { BLOG_DESCRIPTION_MAX, BLOG_TITLE_MAX, BLOG_TITLE_MIN, blogLengthError } from '@/lib/blog-limits';
 import { SERVICE_CATEGORIES } from '@/lib/bookkeeping-types';
+import { shrinkImage } from '@/lib/course-edits-client';
 
 const emptyForm = {
   slug: '',
@@ -248,13 +249,57 @@ export default function BlogEditor() {
           </div>
 
           <div className="space-y-2">
-            <label className="block text-xs font-bold text-slate-500 uppercase">Cover Image URL</label>
-            <input
-              type="text"
-              value={formData.coverImage}
-              onChange={(e) => setFormData({ ...formData, coverImage: e.target.value })}
-              className="w-full px-4 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#FACC15]"
-            />
+            <label className="block text-xs font-bold text-slate-500 uppercase">Cover picture</label>
+            <p className="text-xs text-slate-500">Shown on the home page card and at the top of the article. Upload a picture from this device, or paste a web address.</p>
+            <div className="flex flex-wrap items-start gap-4 rounded-2xl border border-slate-200 bg-slate-50 p-4">
+              <div className="relative aspect-[16/9] w-48 overflow-hidden rounded-xl bg-[#111827]">
+                {formData.coverImage ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={formData.coverImage} alt="Cover preview" className="h-full w-full object-cover" />
+                ) : (
+                  <span className="flex h-full items-center justify-center px-2 text-center text-xs font-bold text-[#FACC15]">No picture yet</span>
+                )}
+              </div>
+              <div className="min-w-0 flex-1 space-y-2">
+                <input
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  onChange={async (event) => {
+                    const file = event.target.files?.[0];
+                    event.target.value = '';
+                    if (!file) return;
+                    try {
+                      let photo = '';
+                      for (const [side, quality] of [[1000, 0.8], [900, 0.65], [800, 0.55], [640, 0.45]] as const) {
+                        photo = await shrinkImage(file, side, { quality });
+                        if (photo.length <= 250000) break;
+                      }
+                      if (photo.length > 250000) {
+                        toast.error('That picture is still too large. Try a smaller one.');
+                        return;
+                      }
+                      setFormData({ ...formData, coverImage: photo });
+                      toast.success('Picture ready. Press Save to publish it.');
+                    } catch (error) {
+                      toast.error(error instanceof Error ? error.message : 'Could not read that picture.');
+                    }
+                  }}
+                  className="block text-sm"
+                />
+                <input
+                  type="text"
+                  placeholder="or paste a picture address (https://…)"
+                  value={formData.coverImage.startsWith('data:') ? '' : formData.coverImage}
+                  onChange={(e) => setFormData({ ...formData, coverImage: e.target.value })}
+                  className="w-full px-4 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#FACC15]"
+                />
+                {formData.coverImage && (
+                  <button type="button" onClick={() => setFormData({ ...formData, coverImage: '' })} className="min-h-10 text-xs font-bold text-slate-600 underline md:min-h-0">
+                    Remove picture
+                  </button>
+                )}
+              </div>
+            </div>
           </div>
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
