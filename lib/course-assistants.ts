@@ -1,4 +1,4 @@
-import { kvGet, kvSet } from '@/lib/kv-store';
+import { kvGet, kvMapSet } from '@/lib/kv-store';
 
 // The "Mentor Assistant" of a course (course Settings in the panel): a second instructor who
 // helps the mentor on that course. Kept as course id → email.
@@ -21,8 +21,5 @@ export async function coursesAssistedBy(email: string) {
 
 /** An empty email removes the assistant. */
 export async function saveCourseAssistant(courseId: string, email: string) {
-  const all = await courseAssistants();
-  if (email) all[courseId] = email.trim().toLowerCase();
-  else delete all[courseId];
-  await kvSet(KEY, all);
+  await kvMapSet(KEY, courseId, email ? email.trim().toLowerCase() : null);
 }

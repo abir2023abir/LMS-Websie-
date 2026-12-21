@@ -21,7 +21,7 @@ export async function GET(request: Request) {
   if (courseId && lessonId && !(await stepOpen(profile.id, courseId, lessonId, 'assignment'))) {
     return NextResponse.json({ success: true, locked: true, message: "Not open yet. Pass this lesson's quiz first, then the assignment opens.", assignments: [] });
   }
-  const [assignments, submissions] = await Promise.all([listAssignments(), listSubmissions()]);
+  const [assignments, submissions] = await Promise.all([listAssignments(), listSubmissions(profile.id)]);
   const visible = assignments.filter((item) => item.published
     && (courseId ? item.courseId === courseId : enrolled.includes(item.courseId))
     && (!lessonId || item.lessonId === lessonId));

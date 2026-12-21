@@ -1,6 +1,6 @@
 import fs from 'fs';
 import { dataPath } from '@/lib/data-dir';
-import { kvGet, kvSet } from '@/lib/kv-store';
+import { defineCollection } from '@/lib/records';
 import { BOOKKEEPING_TIMES } from '@/lib/bookkeeping/shared';
 
 // Course questions and consultation requests. Stored with kv-store so they survive
@@ -98,13 +98,17 @@ function readLegacy(): Partial<DeskThread>[] {
   }
 }
 
-async function read(): Promise<DeskThread[]> {
-  const saved = await kvGet<Partial<DeskThread>[] | null>(KEY, null);
-  return (Array.isArray(saved) ? saved : readLegacy()).map((item) => asThread(item));
-}
+/** One row per conversation, so messages sent at the same moment never save over each other. */
+const threads = defineCollection<DeskThread>({
+  name: 'desk-messages', blobKey: KEY, order: 'newest-first',
+  courseId: (item) => item.courseId || undefined,
+  ref: (item) => item.email.trim().toLowerCase(),
+  legacy: async () => readLegacy().map((item) => asThread(item)),
+});
+const newId = (prefix: string) => `${prefix}-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`;
 
-async function write(list: DeskThread[]) {
-  await kvSet(KEY, list);
+async function read(): Promise<DeskThread[]> {
+  return (await threads.list()).map((item) => asThread(item));
 }
 
 export async function listDeskThreads() {
@@ -124,13 +128,16 @@ export async function bookedTimesOn(date: string, length: MeetingLength = 15) {
 }
 
 export async function getDeskThread(id: string) {
-  return (await read()).find((item) => item.id === id) || null;
+  const item = await threads.get(id);
+  return item ? asThread(item) : null;
 }
 
 /** A student's own questions, optionally for one lesson. */
 export async function studentThreads(email: string, courseId?: string, lessonId?: string) {
   const owner = email.trim().toLowerCase();
-  return (await listDeskThreads()).filter((item) => item.kind === 'student'
+  return (await threads.findByRef(owner)).map((item) => asThread(item))
+    .sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1))
+    .filter((item) => item.kind === 'student'
     && item.email.toLowerCase() === owner
     && (!courseId || item.courseId === courseId)
     && (!lessonId || item.lessonId === lessonId));
@@ -194,13 +201,13 @@ export async function openDeskThread(input: {
   }
   const now = new Date().toISOString();
   const thread: DeskThread = {
-    id: `msg-${Date.now().toString(36)}`,
+    id: newId('msg'),
     kind: input.kind === 'service' ? 'service' : 'student',
     name,
     email,
     status: 'open',
     createdAt: now,
-    messages: [{ id: `note-${Date.now().toString(36)}`, from: 'sender', text, at: now }],
+    messages: [{ id: newId('note'), from: 'sender', text, at: now }],
     courseId: String(input.courseId || ''),
     courseTitle: String(input.courseTitle || '').trim(),
     rank: Number(input.rank) || 0,
@@ -220,23 +227,23 @@ export async function openDeskThread(input: {
     company: String(input.company || '').trim(),
     monthlyRevenue: String(input.monthlyRevenue || '').trim(),
   };
-  await write([thread, ...(await read())]);
+  await threads.put(thread);
   return thread;
 }
 
 export async function replyDeskThread(id: string, text: string, from: 'admin' | 'instructor' = 'admin') {
   const clean = text.trim();
   if (!clean) throw new Error('Write a reply first.');
-  const list = await read();
-  const current = list.find((item) => item.id === id);
-  if (!current) throw new Error('Message not found.');
-  const next: DeskThread = {
-    ...current,
-    status: 'replied',
-    messages: [...current.messages, { id: `note-${Date.now().toString(36)}`, from, text: clean, at: new Date().toISOString() }],
-  };
-  await write(list.map((item) => (item.id === id ? next : item)));
-  return next;
+  const next = await threads.update(id, (saved) => {
+    if (!saved) throw new Error('Message not found.');
+    const current = asThread(saved);
+    return {
+      ...current,
+      status: 'replied',
+      messages: [...current.messages, { id: newId('note'), from, text: clean, at: new Date().toISOString() }],
+    };
+  });
+  return next!;
 }
 
 /** A message the team starts to one student (for example "Direct Message" on a review). */
@@ -246,32 +253,32 @@ export async function messageStudent(input: { name: string; email: string; text:
   if (!email || !text) throw new Error('Write a message first.');
   const now = new Date().toISOString();
   const thread = asThread({
-    id: `msg-${Date.now().toString(36)}`,
+    id: newId('msg'),
     kind: 'student',
     name: input.name.trim() || email,
     email,
     status: 'replied',
     createdAt: now,
-    messages: [{ id: `note-${Date.now().toString(36)}`, from: input.from || 'admin', text, at: now }],
+    messages: [{ id: newId('note'), from: input.from || 'admin', text, at: now }],
     courseId: input.courseId || '',
     courseTitle: input.courseTitle || '',
     topic: input.topic || '',
   });
-  await write([thread, ...(await read())]);
+  await threads.put(thread);
   return thread;
 }
 
 export async function continueDeskThread(id: string, email: string, text: string) {
   const clean = text.trim();
   if (!clean) throw new Error('Write a message first.');
-  const list = await read();
-  const current = list.find((item) => item.id === id);
-  if (!current || current.email.toLowerCase() !== email.trim().toLowerCase()) throw new Error('Message not found.');
-  const next: DeskThread = {
-    ...current,
-    status: 'open',
-    messages: [...current.messages, { id: `note-${Date.now().toString(36)}`, from: 'sender', text: clean, at: new Date().toISOString() }],
-  };
-  await write(list.map((item) => (item.id === id ? next : item)));
-  return next;
+  const next = await threads.update(id, (saved) => {
+    const current = saved ? asThread(saved) : null;
+    if (!current || current.email.toLowerCase() !== email.trim().toLowerCase()) throw new Error('Message not found.');
+    return {
+      ...current,
+      status: 'open',
+      messages: [...current.messages, { id: newId('note'), from: 'sender', text: clean, at: new Date().toISOString() }],
+    };
+  });
+  return next!;
 }

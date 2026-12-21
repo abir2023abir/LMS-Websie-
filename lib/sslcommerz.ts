@@ -1,5 +1,5 @@
 import SslCommerzPayment from 'sslcommerz-lts';
-import { findPayment, getPaymentSettings, savePayment, type PaymentRecord } from '@/lib/payments';
+import { findPaymentByTransaction, getPaymentSettings, updatePayment, type PaymentRecord } from '@/lib/payments';
 
 export function siteUrl(request: Request) {
   return (process.env.NEXT_PUBLIC_SITE_URL || new URL(request.url).origin).replace(/\/$/, '');
@@ -44,10 +44,12 @@ export async function startSslSession(payment: PaymentRecord, phone: string, bas
  * then marks it paid, which enrolls the student. Returns the updated record.
  */
 export async function confirmSslPayment(valId: string, tranId: string): Promise<PaymentRecord | null> {
-  const payment = await findPayment((item) => item.source === 'sslcommerz' && item.transactionId === tranId);
+  const payment = await findPaymentByTransaction(tranId, 'sslcommerz');
   if (!payment) return null;
   if (payment.status === 'paid') return payment;
-  if (!valId) return savePayment({ ...payment, status: 'failed' });
+  // Each change below starts from the payment as saved at that moment, so a late "failed"
+  // can never undo a "paid" that SSLCommerz's other notice saved a moment earlier.
+  if (!valId) return updatePayment(payment.id, (current) => (current.status === 'paid' ? undefined : { status: 'failed' }));
 
   const sslcz = await client();
   const result = await sslcz.validate({ val_id: valId });
@@ -56,12 +58,17 @@ export async function confirmSslPayment(valId: string, tranId: string): Promise<
     && String(result?.currency_type || result?.currency || 'BDT') === 'BDT'
     && Number(result?.currency_amount ?? result?.amount) >= payment.amount;
 
-  return savePayment({ ...payment, status: valid ? 'paid' : 'failed', method: valid && result?.card_type ? `SSLCommerz (${result.card_type})` : payment.method });
+  return updatePayment(payment.id, (current) => {
+    if (current.status === 'paid') return undefined;
+    return valid
+      ? { status: 'paid', method: result?.card_type ? `SSLCommerz (${result.card_type})` : current.method }
+      : { status: 'failed' };
+  });
 }
 
 export async function markSslFailed(tranId: string) {
-  const payment = await findPayment((item) => item.source === 'sslcommerz' && item.transactionId === tranId);
-  if (payment && payment.status === 'pending') await savePayment({ ...payment, status: 'failed' });
+  const payment = await findPaymentByTransaction(tranId, 'sslcommerz');
+  if (payment) await updatePayment(payment.id, (current) => (current.status === 'pending' ? { status: 'failed' } : undefined));
 }
 
 /** Shared handler for SSLCommerz's fail and cancel return URLs. */

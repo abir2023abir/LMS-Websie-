@@ -1,4 +1,5 @@
-import { kvGet, kvSet } from '@/lib/kv-store';
+import { kvGet, kvSet, kvUpdate } from '@/lib/kv-store';
+import { defineCollection } from '@/lib/records';
 import { listQuizzes, listAttempts } from '@/lib/quizzes';
 import { attemptsFor, listExams } from '@/lib/exams';
 import { demoAccountIds, listProfiles } from '@/lib/accounts';
@@ -69,9 +70,10 @@ export async function attemptLimit(studentId: string, kind: AssessmentKind, id: 
 }
 
 async function addExtraAttempts(studentId: string, kind: AssessmentKind, id: string, count: number) {
-  const all = await kvGet<Record<string, Record<string, number>>>(EXTRA_KEY, {});
-  const current = Number(all[studentId]?.[`${kind}:${id}`]) || 0;
-  await kvSet(EXTRA_KEY, { ...all, [studentId]: { ...all[studentId], [`${kind}:${id}`]: current + count } });
+  await kvUpdate<Record<string, Record<string, number>>>(EXTRA_KEY, {}, (all) => {
+    const current = Number(all[studentId]?.[`${kind}:${id}`]) || 0;
+    return { ...all, [studentId]: { ...all[studentId], [`${kind}:${id}`]: current + count } };
+  });
 }
 
 /* ── exam restriction ── */
@@ -82,10 +84,11 @@ export async function examsRestricted(studentId: string, courseId: string): Prom
 }
 
 async function setRestriction(studentId: string, courseId: string, on: Restriction | null) {
-  const all = await kvGet<Record<string, Record<string, Restriction>>>(RESTRICT_KEY, {});
-  const mine = { ...(all[studentId] || {}) };
-  if (on) mine[courseId] = on; else delete mine[courseId];
-  await kvSet(RESTRICT_KEY, { ...all, [studentId]: mine });
+  await kvUpdate<Record<string, Record<string, Restriction>>>(RESTRICT_KEY, {}, (all) => {
+    const mine = { ...(all[studentId] || {}) };
+    if (on) mine[courseId] = on; else delete mine[courseId];
+    return { ...all, [studentId]: mine };
+  });
 }
 
 /* ── notices shown to the student ── */
@@ -95,14 +98,15 @@ export async function noticesFor(studentId: string, courseId?: string): Promise<
 }
 
 async function addNotice(studentId: string, notice: StudentNotice) {
-  const all = await kvGet<Record<string, StudentNotice[]>>(NOTICES_KEY, {});
-  await kvSet(NOTICES_KEY, { ...all, [studentId]: [notice, ...(all[studentId] || [])].slice(0, 20) });
+  // Each student keeps their 20 newest notices; older ones are only reminders and may go.
+  await kvUpdate<Record<string, StudentNotice[]>>(NOTICES_KEY, {}, (all) => ({ ...all, [studentId]: [notice, ...(all[studentId] || [])].slice(0, 20) }));
 }
 
 /* ── alerts ── */
+const actionLog = defineCollection<RiskAction>({ name: 'risk-actions', blobKey: ACTIONS_KEY, order: 'newest-first' });
+
 export async function listActions(): Promise<RiskAction[]> {
-  const list = await kvGet<RiskAction[]>(ACTIONS_KEY, []);
-  return Array.isArray(list) ? list : [];
+  return actionLog.list();
 }
 
 /** Every student who failed an assessment at least the threshold number of times. */
@@ -179,6 +183,6 @@ export async function performAction(input: { alertKey: string; action: RiskActio
     throw new Error('Write who will support the student.');
   }
   const record: RiskAction = { id: uid('act'), alertKey: alert.key, action: input.action, note: note || label, extra, byId: input.by.id, byName: input.by.name, at: now };
-  await kvSet(ACTIONS_KEY, [record, ...(await listActions())].slice(0, 5000));
+  await actionLog.put(record);
   return record;
 }

@@ -3,7 +3,7 @@ import { NextResponse } from 'next/server';
 import { isAdminSession, requireAdmin, requireAdminWrite } from '@/lib/admin-guard';
 import { inScope, mentorCourseScope } from '@/lib/mentor-scope';
 import { createProfile, hashPassword, listProfiles, normalizeEmail, profileByEmail, profileById, updateProfile } from '@/lib/accounts';
-import { allEnrollments, grantEnrollment, listPayments, revokeEnrollment, savePayment } from '@/lib/payments';
+import { allEnrollments, grantEnrollment, listPayments, paymentsOf, revokeEnrollment, savePayment } from '@/lib/payments';
 import { allStudentDetails, emptyDetails, saveStudentDetails } from '@/lib/students';
 import { coursePrice } from '@/lib/course-pricing';
 import { listAttempts } from '@/lib/quizzes';
@@ -45,7 +45,7 @@ export async function GET(request: Request) {
     return NextResponse.json({ success: false, message: 'This student is not in a course assigned to you.' }, { status: 403 });
   }
 
-  const [payments, quizAttempts, examAttempts, submissions, assignments] = await Promise.all([listPayments(), listAttempts(id), attemptsFor(id), listSubmissions(), listAssignments()]);
+  const [payments, quizAttempts, examAttempts, submissions, assignments] = await Promise.all([paymentsOf(id), listAttempts(id), attemptsFor(id), listSubmissions(id), listAssignments()]);
   return NextResponse.json({
     success: true,
     payments: payments.filter((payment) => payment.studentId === id),
