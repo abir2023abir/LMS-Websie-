@@ -213,7 +213,7 @@ const HOMEPAGE_REFERENCE_ARTICLES: BlogArticle[] = [
     title: 'GPT-6 Astra কী? নতুন AI',
     excerpt: 'GPT-6 Astra কী? GPT-5.6 Sol-এর তুলনায় নতুন AI কতটা এগিয়ে?',
     content: 'AI, computer use, coding, research ও professional workflow নিয়ে সহজ আলোচনা।',
-    coverImage: '', category: 'AI & Technology',
+    coverImage: '/images/latest/ai-technology.jpg', category: 'AI & Technology',
     author: { name: '', avatar: '', role: '' }, tags: ['AI'], readTime: '', isFeatured: false, publishedAt: '',
   },
   {
@@ -222,7 +222,7 @@ const HOMEPAGE_REFERENCE_ARTICLES: BlogArticle[] = [
     title: 'Facebook Verification',
     excerpt: 'Facebook-এর নতুন Verified ব্যাজ: ভিডিও সেলফি দিয়েই হবে ভেরিফিকেশন।',
     content: 'সামাজিক মাধ্যম ও digital platform-এর নতুন পরিবর্তন সম্পর্কে জানুন।',
-    coverImage: '', category: 'Digital Platforms',
+    coverImage: '/images/latest/digital-platforms.jpg', category: 'Digital Platforms',
     author: { name: '', avatar: '', role: '' }, tags: ['Facebook'], readTime: '', isFeatured: false, publishedAt: '',
   },
 ];
