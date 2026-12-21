@@ -32,6 +32,9 @@ export async function POST(request: NextRequest) {
     }
 
     const data = await request.json();
+    if (typeof data?.imageUrl === 'string' && data.imageUrl.startsWith('data:image/') && data.imageUrl.length > 450000) {
+      return NextResponse.json({ error: 'That picture is too large to save. Try a smaller one.' }, { status: 413 });
+    }
     const id = await saveHeroContent(data);
 
     return NextResponse.json({ success: true, id });

@@ -6,6 +6,17 @@ import type { HeroContent } from '@/lib/cms-db';
 import { shrinkImage } from '@/lib/course-edits-client';
 
 const ORIGINAL_HERO = '/images/student.png';
+const MAX_PHOTO_CHARS = 450000; // the same limit the server keeps
+
+/** Shrink the picture step by step until it fits what the site can store. */
+async function fitHeroPhoto(file: File) {
+  const transparent = file.type === 'image/png' || file.type === 'image/webp';
+  for (const [side, quality] of [[900, 0.82], [900, 0.7], [800, 0.6], [700, 0.5], [600, 0.45]] as const) {
+    const photo = await shrinkImage(file, side, { quality, keepTransparency: transparent });
+    if (photo.length <= MAX_PHOTO_CHARS) return photo;
+  }
+  throw new Error('That picture is still too large. Try a smaller one.');
+}
 
 export default function HeroEditor() {
   const [loading, setLoading] = useState(true);
@@ -49,6 +60,12 @@ export default function HeroEditor() {
       });
 
       if (res.ok) {
+        // Read it back, so "saved" is only shown when the site really holds this picture.
+        const check = await fetch('/api/admin/cms/hero', { cache: 'no-store' }).then((r) => r.json()).catch(() => null);
+        if (check?.content && check.content.imageUrl !== content.imageUrl) {
+          toast.error('The server answered "saved" but still holds a different picture. Please tell the developer.');
+          return;
+        }
         toast.success('Hero section saved successfully!');
       } else {
         const problem = await res.json().catch(() => null);
@@ -160,11 +177,7 @@ export default function HeroEditor() {
                   event.target.value = '';
                   if (!file) return;
                   try {
-                    const photo = await shrinkImage(file, 900);
-                    if (photo.length > 450000) {
-                      toast.error('That picture is still too large. Try a smaller one.');
-                      return;
-                    }
+                    const photo = await fitHeroPhoto(file);
                     setContent({ ...content, imageUrl: photo });
                     toast.success('Photo ready. Press Save Changes to show it on the homepage.');
                   } catch (error) {
