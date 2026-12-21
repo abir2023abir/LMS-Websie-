@@ -1,6 +1,7 @@
 import fs from 'fs';
+import { randomBytes } from 'node:crypto';
 import { dataPath } from '@/lib/data-dir';
-import { kvGet, kvSet } from '@/lib/kv-store';
+import { kvGet, kvSet, withLock } from '@/lib/kv-store';
 import { getOffer, type ServiceOffer } from '@/lib/service-catalog';
 
 export type RequestStatus = 'new' | 'progress' | 'done';
@@ -43,6 +44,11 @@ async function writeAll(list: ServiceRequest[]) {
   await kvSet(KEY, list);
 }
 
+// The list is read, changed and saved one request at a time, so two customers sending together both get saved.
+const changeAll = <T,>(work: () => Promise<T>) => withLock(KEY, work);
+// A request id works like a ticket number the customer holds, so it must not be guessable or repeat.
+const newId = (prefix: string) => `${prefix}-${Date.now()}-${randomBytes(6).toString('hex')}`;
+
 function asStatus(value: unknown): RequestStatus {
   return value === 'progress' || value === 'done' ? value : 'new';
 }
@@ -71,23 +77,23 @@ export async function createServiceRequest(input: {
   const price = billing === 'year' ? Math.round(offer.price * 12 * 0.8) : offer.price;
 
   const createdAt = new Date().toISOString();
-  const message = input.message.trim();
+  const message = input.message.trim().slice(0, 4000);
   const record: ServiceRequest = {
-    id: `req-${Date.now()}`,
+    id: newId('req'),
     planId: offer.id,
     planName: offer.name,
     price,
     period: billing,
-    name: input.name.trim(),
-    phone: input.phone.trim(),
-    email: input.email.trim(),
+    name: input.name.trim().slice(0, 120),
+    phone: input.phone.trim().slice(0, 30),
+    email: input.email.trim().slice(0, 200),
     message,
     status: 'new',
-    thread: [{ id: `msg-${Date.now()}`, from: 'customer', text: message, at: createdAt }],
+    thread: [{ id: newId('msg'), from: 'customer', text: message, at: createdAt }],
     createdAt,
   };
 
-  await writeAll([record, ...(await readAll()).filter((item) => item.id !== record.id)]);
+  await changeAll(async () => writeAll([record, ...(await readAll()).filter((item) => item.id !== record.id)]));
   return record;
 }
 
@@ -106,6 +112,7 @@ export async function updateServiceRequest(
   id: string,
   patch: Partial<Pick<ServiceRequest, 'name' | 'phone' | 'email' | 'message' | 'status'>>
 ) {
+  return changeAll(async () => {
   const list = (await listServiceRequests()).map((item) => {
     if (item.id !== id) return item;
     const clean = Object.fromEntries(Object.entries(patch).filter(([, value]) => value !== undefined));
@@ -118,26 +125,33 @@ export async function updateServiceRequest(
   if (!list.some((item) => item.id === id)) throw new Error('Request not found.');
   await writeAll(list);
   return list.find((item) => item.id === id)!;
+  });
 }
 
 export async function replyToServiceRequest(id: string, from: 'admin' | 'customer', text: string, email?: string) {
-  const clean = text.trim();
+  const clean = text.trim().slice(0, 2000);
   if (!clean) throw new Error('Write a message first.');
-  const current = await getServiceRequest(id);
-  if (!current) throw new Error('Request not found.');
-  if (from === 'customer' && email && current.email.toLowerCase() !== email.trim().toLowerCase()) {
-    throw new Error('This request belongs to another email.');
-  }
-  const message: RequestMessage = { id: `msg-${Date.now()}`, from, text: clean, at: new Date().toISOString() };
-  const status: RequestStatus = from === 'admin' && current.status === 'new' ? 'progress' : current.status;
-  const next: ServiceRequest = { ...current, status, thread: [...current.thread, message] };
+  return changeAll(async () => {
+    const current = await getServiceRequest(id);
+    if (!current) throw new Error('Request not found.');
+    // A customer reply must come with the email the request was sent from. Without this check anyone holding a request id could write into it.
+    if (from === 'customer' && (!email || current.email.toLowerCase() !== email.trim().toLowerCase())) {
+      throw new Error('This request belongs to another email.');
+    }
+    if (current.thread.length >= 300) throw new Error('This conversation is full. Please send a new request.');
+    const message: RequestMessage = { id: newId('msg'), from, text: clean, at: new Date().toISOString() };
+    const status: RequestStatus = from === 'admin' && current.status === 'new' ? 'progress' : current.status;
+    const next: ServiceRequest = { ...current, status, thread: [...current.thread, message] };
 
-  const list = (await listServiceRequests()).map((item) => (item.id === id ? next : item));
-  await writeAll(list);
-  return next;
+    const list = (await listServiceRequests()).map((item) => (item.id === id ? next : item));
+    await writeAll(list);
+    return next;
+  });
 }
 
 export async function deleteServiceRequest(id: string) {
-  const list = (await listServiceRequests()).filter((item) => item.id !== id);
-  await writeAll(list);
+  await changeAll(async () => {
+    const list = (await listServiceRequests()).filter((item) => item.id !== id);
+    await writeAll(list);
+  });
 }

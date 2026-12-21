@@ -4,6 +4,7 @@ import { getOffer } from '@/lib/service-catalog';
 import { createServiceRequest, getServiceRequest, replyToServiceRequest } from '@/lib/service-requests';
 
 export async function GET(request: Request) {
+  if (rateLimited(request, 'service-request-lookup', 30, 10 * 60 * 1000)) return NextResponse.json(TOO_MANY, { status: 429 });
   const url = new URL(request.url);
   const id = url.searchParams.get('id') || '';
   const email = (url.searchParams.get('email') || '').trim().toLowerCase();
@@ -45,6 +46,7 @@ export async function POST(request: Request) {
 }
 
 export async function PUT(request: Request) {
+  if (rateLimited(request, 'service-request-reply', 20, 10 * 60 * 1000)) return NextResponse.json(TOO_MANY, { status: 429 });
   try {
     const body = await request.json();
     const updated = await replyToServiceRequest(String(body.id || ''), 'customer', String(body.text || ''), String(body.email || ''));

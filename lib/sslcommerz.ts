@@ -47,7 +47,8 @@ export async function confirmSslPayment(valId: string, tranId: string): Promise<
   const payment = await findPayment((item) => item.source === 'sslcommerz' && item.transactionId === tranId);
   if (!payment) return null;
   if (payment.status === 'paid') return payment;
-  if (!valId) return savePayment({ ...payment, status: 'failed' });
+  // Without a validation id there is nothing to check. Failures come from the gateway's fail and cancel pages, so anyone posting to the notice address cannot mark a payment failed.
+  if (!valId) return payment;
 
   const sslcz = await client();
   const result = await sslcz.validate({ val_id: valId });

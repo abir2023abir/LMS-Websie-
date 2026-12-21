@@ -1,4 +1,4 @@
-import { kvGet, kvSet } from '@/lib/kv-store';
+import { kvGet, kvList, kvSet, withLock } from '@/lib/kv-store';
 
 // Lesson quizzes: every quiz belongs to one course → module → lesson.
 export type QuizQuestion = {
@@ -55,7 +55,11 @@ export type QuizAttempt = {
 };
 
 const QUIZZES_KEY = 'lesson-quizzes';
+// Old installs kept every attempt of every student in this one list (cut off at 5,000, which
+// silently erased newer students' passes). It is now only read; each student has their own record.
 const ATTEMPTS_KEY = 'quiz-attempts';
+const STUDENT_ATTEMPTS = 'quiz-attempts-s:';
+const MAX_ATTEMPTS_KEPT = 500;
 const uid = (prefix: string) => `${prefix}-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 
 const numberOf = (quiz: LessonQuiz) => Number((quiz.number || '').replace(/\D/g, '')) || 0;
@@ -191,10 +195,23 @@ export async function closeExpiredStart(quiz: LessonQuiz, studentId: string) {
   await setStart(studentId, quiz.id, null);
 }
 
+const newestFirst = (a: QuizAttempt, b: QuizAttempt) => String(b.at).localeCompare(String(a.at));
+
+function mergeAttempts(current: QuizAttempt[], legacy: QuizAttempt[]) {
+  const seen = new Set(current.map((attempt) => attempt.id));
+  return [...current, ...legacy.filter((attempt) => !seen.has(attempt.id))].sort(newestFirst);
+}
+
+/** One student's attempts, or (for the admin dashboards) the most recently active students' attempts. */
 export async function listAttempts(studentId?: string): Promise<QuizAttempt[]> {
-  const list = await kvGet<QuizAttempt[]>(ATTEMPTS_KEY, []);
-  const all = Array.isArray(list) ? list : [];
-  return studentId ? all.filter((attempt) => attempt.studentId === studentId) : all;
+  const legacyList = await kvGet<QuizAttempt[]>(ATTEMPTS_KEY, []);
+  const legacy = Array.isArray(legacyList) ? legacyList : [];
+  if (studentId) {
+    const mine = await kvGet<QuizAttempt[]>(`${STUDENT_ATTEMPTS}${studentId}`, []);
+    return mergeAttempts(Array.isArray(mine) ? mine : [], legacy.filter((attempt) => attempt.studentId === studentId));
+  }
+  const shards = await kvList<QuizAttempt[]>(STUDENT_ATTEMPTS, 5000);
+  return mergeAttempts(shards.filter(Array.isArray).flat(), legacy);
 }
 
 /** Marks a submission on the server and records the attempt. */
@@ -214,6 +231,13 @@ export async function gradeQuiz(quiz: LessonQuiz, studentId: string, answers: Re
     id: uid('attempt'), quizId: quiz.id, courseId: quiz.courseId, lessonId: quiz.lessonId, studentId,
     correct, total, percent, passed: percent >= quiz.passMark, score, maxScore, at: new Date().toISOString(),
   };
-  await kvSet(ATTEMPTS_KEY, [attempt, ...(await listAttempts())].slice(0, 5000));
+  // Only this student's own record changes, so thousands of students submitting at once never overwrite each other.
+  const key = `${STUDENT_ATTEMPTS}${studentId}`;
+  await withLock(key, async () => {
+    const mine = await kvGet<QuizAttempt[]>(key, []);
+    const next = [attempt, ...(Array.isArray(mine) ? mine : [])];
+    // A pass is never dropped, so a lesson that was unlocked cannot lock itself again.
+    await kvSet(key, next.length > MAX_ATTEMPTS_KEPT ? next.filter((item, index) => index < MAX_ATTEMPTS_KEPT || item.passed) : next);
+  });
   return { attempt, results };
 }

@@ -1,4 +1,4 @@
-import { kvGet, kvSet } from '@/lib/kv-store';
+import { kvGet, kvList, kvSet, withLock } from '@/lib/kv-store';
 import { EDUCATION_STATUSES, RELATIONS, type EnrollmentDetails } from '@/lib/enrollment-form-fields';
 
 export type EnrollmentForm = EnrollmentDetails & {
@@ -10,14 +10,31 @@ export type EnrollmentForm = EnrollmentDetails & {
   submittedAt: string;
 };
 
+// Old installs kept every form in this one list and cut it off at 20,000, which erased the oldest
+// students' personal details. It is now only read; each student has their own record.
 const KEY = 'enrollment-forms';
+const STUDENT_FORMS = 'enrollment-form-s:';
 const clean = (value: unknown, max: number) => String(value ?? '').trim().slice(0, max);
 const phoneOk = (value: string) => /^\+?\d{10,15}$/.test(value.replace(/[\s-]/g, ''));
 const emailOk = (value: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
 
-export async function listEnrollmentForms(): Promise<EnrollmentForm[]> {
-  const list = await kvGet<EnrollmentForm[]>(KEY, []);
-  return Array.isArray(list) ? list : [];
+const sameForm = (a: EnrollmentForm, b: EnrollmentForm) => a.studentId === b.studentId && a.courseId === b.courseId;
+const newest = (a: EnrollmentForm, b: EnrollmentForm) => String(b.submittedAt).localeCompare(String(a.submittedAt));
+
+function mergeForms(current: EnrollmentForm[], legacy: EnrollmentForm[]) {
+  return [...current, ...legacy.filter((old) => !current.some((form) => sameForm(form, old)))].sort(newest);
+}
+
+/** One student's forms, or (admin) the forms of the most recently active students. */
+export async function listEnrollmentForms(studentId?: string): Promise<EnrollmentForm[]> {
+  const legacyList = await kvGet<EnrollmentForm[]>(KEY, []);
+  const legacy = Array.isArray(legacyList) ? legacyList : [];
+  if (studentId) {
+    const mine = await kvGet<EnrollmentForm[]>(`${STUDENT_FORMS}${studentId}`, []);
+    return mergeForms(Array.isArray(mine) ? mine : [], legacy.filter((form) => form.studentId === studentId));
+  }
+  const shards = await kvList<EnrollmentForm[]>(STUDENT_FORMS, 10000);
+  return mergeForms(shards.filter(Array.isArray).flat(), legacy);
 }
 
 /** Checks one submitted form; throws a message the student can act on. */
@@ -58,8 +75,11 @@ export function cleanDetails(input: Record<string, unknown>, paid: boolean): Enr
   return details;
 }
 
-/** One form per student and course; sending it again replaces the earlier one. */
+/** One form per student and course; sending it again replaces the earlier one. Only this student's record changes. */
 export async function saveEnrollmentForm(form: EnrollmentForm) {
-  const list = (await listEnrollmentForms()).filter((item) => !(item.studentId === form.studentId && item.courseId === form.courseId));
-  await kvSet(KEY, [form, ...list].slice(0, 20000));
+  const key = `${STUDENT_FORMS}${form.studentId}`;
+  await withLock(key, async () => {
+    const mine = await listEnrollmentForms(form.studentId);
+    await kvSet(key, [form, ...mine.filter((item) => !sameForm(item, form))].slice(0, 100));
+  });
 }

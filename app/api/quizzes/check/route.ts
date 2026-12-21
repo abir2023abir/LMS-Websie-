@@ -11,7 +11,7 @@ export const dynamic = 'force-dynamic';
 export async function POST(request: Request) {
   const { profile, denied } = await requireRole('Student');
   if (denied) return denied;
-  const body = await request.json();
+  const body = await request.json().catch(() => ({}));
   const quiz = (await listQuizzes()).find((item) => item.id === body.id && item.published);
   if (!quiz) return NextResponse.json({ success: false, message: 'Quiz not found.' }, { status: 404 });
   if (!(await getEnrollments(profile.id)).includes(quiz.courseId)) {
