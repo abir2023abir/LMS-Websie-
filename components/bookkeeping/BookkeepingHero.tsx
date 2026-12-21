@@ -1,5 +1,6 @@
 import Image from 'next/image';
 import Link from 'next/link';
+import { BOOKKEEPING_HERO_PICTURE } from '@/lib/bookkeeping/pictures';
 import { ArrowRight, Check, FileBarChart2 } from 'lucide-react';
 
 const points = [
@@ -55,8 +56,8 @@ export default function BookkeepingHero() {
         <div className="relative mx-auto w-full max-w-md md:max-w-none">
           <div className="relative aspect-[16/10] overflow-hidden rounded-[28px] border-4 border-white bg-[#111827] shadow-2xl shadow-black/20 md:aspect-[4/5]">
             <Image
-              src="https://images.unsplash.com/photo-1460925895917-afdab827c52f?w=900&h=1100&fit=crop"
-              alt="A laptop showing charts and figures in a financial report"
+              src={BOOKKEEPING_HERO_PICTURE}
+              alt="A business owner reviewing financial records with a bookkeeper"
               fill
               priority
               className="object-cover"

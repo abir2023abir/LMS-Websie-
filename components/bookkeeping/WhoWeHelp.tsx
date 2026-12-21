@@ -1,4 +1,6 @@
+import Image from 'next/image';
 import Link from 'next/link';
+import { industryHeroPicture } from '@/lib/bookkeeping/pictures';
 import { Briefcase, Home, Palette, Shirt, ShoppingCart, Sparkles, Stethoscope, UtensilsCrossed, Wrench, type LucideIcon } from 'lucide-react';
 
 // Client layout, section 04: nine industries in a 3 × 3 grid, in this order.
@@ -37,12 +39,21 @@ export default function WhoWeHelp() {
               {/* Each card opens the industry's own bookkeeping page. */}
               <Link
                 href={`/bookkeeping/${slug}`}
-                className="group flex h-full min-h-24 flex-col items-center justify-center gap-2 rounded-2xl border border-white/10 bg-white px-1 py-3 sm:min-h-36 sm:gap-4 sm:rounded-3xl sm:px-5 sm:py-7 text-center text-[#111827] shadow-sm transition duration-200 hover:-translate-y-1 hover:border-[#FACC15] hover:shadow-xl focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#FACC15]"
+                className="group flex h-full flex-col overflow-hidden rounded-2xl border border-white/10 bg-white text-center text-[#111827] shadow-sm transition duration-200 hover:-translate-y-1 hover:border-[#FACC15] hover:shadow-xl focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#FACC15] sm:rounded-3xl"
               >
-                <span className="flex h-10 w-10 items-center justify-center rounded-xl sm:h-14 sm:w-14 sm:rounded-2xl bg-[#FEF9C3] text-[#A16207] transition group-hover:bg-[#FACC15] group-hover:text-[#111827]">
-                  <Icon className="h-5 w-5 sm:h-7 sm:w-7" aria-hidden="true" />
+                <span className="relative block aspect-[4/3] w-full overflow-hidden bg-[#111827]">
+                  <Image
+                    src={industryHeroPicture(slug)}
+                    alt={`${label} business`}
+                    fill
+                    sizes="(max-width: 640px) 33vw, 300px"
+                    className="object-cover transition duration-300 group-hover:scale-105"
+                  />
+                  <span className="absolute bottom-1.5 left-1.5 flex h-6 w-6 items-center justify-center rounded-lg bg-[#FACC15] text-[#111827] shadow-md sm:bottom-3 sm:left-3 sm:h-9 sm:w-9 sm:rounded-xl">
+                    <Icon className="h-3.5 w-3.5 sm:h-5 sm:w-5" aria-hidden="true" />
+                  </span>
                 </span>
-                <span className="font-display text-[11px] font-extrabold leading-tight [overflow-wrap:anywhere] sm:text-lg sm:leading-snug">{label}</span>
+                <span className="flex flex-1 items-center justify-center px-1 py-2 font-display text-[11px] font-extrabold leading-tight [overflow-wrap:anywhere] sm:px-4 sm:py-4 sm:text-lg sm:leading-snug">{label}</span>
               </Link>
             </li>
           ))}

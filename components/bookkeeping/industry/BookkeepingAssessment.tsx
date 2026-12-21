@@ -3,6 +3,7 @@
 import { Fragment, useEffect, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, Check, CheckCircle2 } from 'lucide-react';
 import PicturePanel from '@/components/bookkeeping/industry/PicturePanel';
+import { ASSESSMENT_PICTURE } from '@/lib/bookkeeping/pictures';
 import { ASSESSMENT_STORAGE_KEY, type SavedAssessment } from '@/lib/bookkeeping/shared';
 import type { AssessmentQuestion, AssessmentSpec, AssessmentSummaryKey } from '@/lib/bookkeeping/types';
 
@@ -241,7 +242,7 @@ export default function BookkeepingAssessment({ spec, preset, industry, sector, 
             <aside className="border-t border-slate-200 bg-[#f5f7fa] p-4 sm:p-6 lg:border-l lg:border-t-0">
               <div className="lg:sticky lg:top-28">
                 <div className="mb-4 hidden lg:block">
-                  <PicturePanel slug={industry} note="A business owner and a bookkeeper reviewing the assessment together" className="h-36 rounded-2xl" />
+                  <PicturePanel slug={industry} note="A business owner and a bookkeeper reviewing the assessment together" src={ASSESSMENT_PICTURE} sizes="400px" className="h-36 rounded-2xl" />
                 </div>
                 <h3 className="font-display text-sm font-extrabold uppercase tracking-wide">Bookkeeping Plan Recommendation</h3>
                 {done ? (

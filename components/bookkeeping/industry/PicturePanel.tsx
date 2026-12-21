@@ -1,3 +1,4 @@
+import Image from 'next/image';
 import {
   Briefcase,
   Coffee,
@@ -30,10 +31,17 @@ export const INDUSTRY_ICONS: Record<string, LucideIcon> = {
 };
 
 /**
- * Stands where the client's layout asks for a photo, until real photos are supplied.
- * The note says what the photo should show and is read out by screen readers.
+ * The photo of an industry page or card. Without a photo file it shows the industry icon on a dark panel.
+ * The note says what the photo shows and is read out by screen readers.
  */
-export default function PicturePanel({ slug, note, className = '' }: { slug: string; note: string; className?: string }) {
+export default function PicturePanel({ slug, note, className = '', src, sizes = '(max-width: 768px) 100vw, 33vw', priority = false }: { slug: string; note: string; className?: string; src?: string; sizes?: string; priority?: boolean }) {
+  if (src) {
+    return (
+      <div className={`relative overflow-hidden bg-[#111827] ${className}`}>
+        <Image src={src} alt={note} fill sizes={sizes} priority={priority} className="object-cover" />
+      </div>
+    );
+  }
   const Icon = INDUSTRY_ICONS[slug] || Briefcase;
   return (
     <div role="img" aria-label={note} className={`relative flex items-center justify-center overflow-hidden bg-[#111827] ${className}`}>
