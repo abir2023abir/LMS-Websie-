@@ -31,18 +31,18 @@ export const INDUSTRY_ICONS: Record<string, LucideIcon> = {
 };
 
 /**
- * The picture slot of the client's layout. Shows the photo when one is set; otherwise an icon panel stands in.
+ * The photo of an industry page or card. Without a photo file it shows the industry icon on a dark panel.
  * The note says what the photo shows and is read out by screen readers.
  */
-export default function PicturePanel({ slug, note, image, sizes = '(min-width: 768px) 33vw, 50vw', priority = false, className = '' }: { slug: string; note: string; image?: string; sizes?: string; priority?: boolean; className?: string }) {
-  const Icon = INDUSTRY_ICONS[slug] || Briefcase;
-  if (image) {
+export default function PicturePanel({ slug, note, className = '', src, sizes = '(max-width: 768px) 100vw, 33vw', priority = false }: { slug: string; note: string; className?: string; src?: string; sizes?: string; priority?: boolean }) {
+  if (src) {
     return (
       <div className={`relative overflow-hidden bg-[#111827] ${className}`}>
-        <Image src={image} alt={note} fill sizes={sizes} priority={priority} className="object-cover" />
+        <Image src={src} alt={note} fill sizes={sizes} priority={priority} className="object-cover" />
       </div>
     );
   }
+  const Icon = INDUSTRY_ICONS[slug] || Briefcase;
   return (
     <div role="img" aria-label={note} className={`relative flex items-center justify-center overflow-hidden bg-[#111827] ${className}`}>
       <span aria-hidden="true" className="absolute -right-8 -top-10 h-32 w-32 rounded-full bg-[#FACC15]/20 sm:h-56 sm:w-56" />

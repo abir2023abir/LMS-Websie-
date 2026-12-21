@@ -35,7 +35,7 @@ export function useCourseEdits(version = 0) {
 }
 
 /** Resize an uploaded picture in the browser so it stays small enough to store. */
-export function shrinkImage(fileInput: File, maxSide = 1200): Promise<string> {
+export function shrinkImage(fileInput: File, maxSide = 1200, options: { quality?: number; keepTransparency?: boolean } = {}): Promise<string> {
   return new Promise((resolve, reject) => {
     const url = URL.createObjectURL(fileInput);
     const img = new Image();
@@ -46,7 +46,13 @@ export function shrinkImage(fileInput: File, maxSide = 1200): Promise<string> {
       canvas.height = Math.round(img.height * scale);
       canvas.getContext('2d')!.drawImage(img, 0, 0, canvas.width, canvas.height);
       URL.revokeObjectURL(url);
-      resolve(canvas.toDataURL('image/jpeg', 0.82));
+      const quality = options.quality ?? 0.82;
+      if (options.keepTransparency) {
+        // A cut-out picture (transparent background) would get a black box as a JPEG, so keep it as WebP.
+        const withAlpha = canvas.toDataURL('image/webp', quality);
+        if (withAlpha.startsWith('data:image/webp')) return resolve(withAlpha);
+      }
+      resolve(canvas.toDataURL('image/jpeg', quality));
     };
     img.onerror = () => {
       URL.revokeObjectURL(url);

@@ -16,7 +16,6 @@ const content: IndustryContent = {
     ],
     ctaLabel: 'Talk to a Bookkeeper',
     ctaNote: '30-minute consultation with a real bookkeeper. No pressure, no commitments.',
-    image: '/images/industries/salons-hero.jpg',
     imageNote: 'A professional salon owner or beauty professional reviewing business financial records in a modern salon setting.',
   },
   intro: {
@@ -26,7 +25,6 @@ const content: IndustryContent = {
     profiles: [
       {
         title: 'Hair Salons & Beauty Studios',
-        image: '/images/industries/salons-1.jpg',
         imageNote: 'Hair salon and beauty studio professional providing a hair service.',
         summary: 'Hair salons and beauty studios offering haircuts, coloring, styling, treatments, and other personal beauty services.',
         points: ['Hair and treatment service revenue', 'Retail haircare and beauty products', 'Stylist commissions and supply costs'],
@@ -34,7 +32,6 @@ const content: IndustryContent = {
       },
       {
         title: 'Barbershops & Grooming Studios',
-        image: '/images/industries/salons-2.jpg',
         imageNote: 'Barber providing a grooming service in a barbershop.',
         summary: 'Barber businesses and grooming studios providing haircuts, grooming services, beard care, and appointment-based services.',
         points: ['Service sales and appointment income', 'Barber wages and commission records', 'Equipment and operating expenses'],
@@ -42,7 +39,6 @@ const content: IndustryContent = {
       },
       {
         title: 'Beauty & Treatment Studios',
-        image: '/images/industries/salons-3.jpg',
         imageNote: 'Beauty professional providing a treatment in a beauty studio.',
         summary: 'Nail studios, lash and brow studios, skin treatment and beauty service businesses.',
         points: ['Treatment and service income', 'Beauty product and supply costs', 'Staff payments and commissions'],

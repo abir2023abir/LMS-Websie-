@@ -6,8 +6,6 @@ export type IndustryProfile = {
   title: string;
   /** What the card's picture should show (used as the picture's description). */
   imageNote: string;
-  /** Photo file under /public (e.g. "/images/industries/salons-1.jpg"); the icon panel shows until it is set. */
-  image?: string;
   /** The "Built for …" / "Hair salons and …" paragraph. */
   summary: string;
   /** The "Financial profile" bullet list. */
@@ -34,8 +32,6 @@ export type IndustryContent = {
     /** Small line under the button. */
     ctaNote: string;
     imageNote: string;
-    /** Photo file under /public; the icon panel shows until it is set. */
-    image?: string;
     /** Dry cleaners only: the PDF's hero dashboard panel (never with invented figures). */
     dashboard?: { title: string; items: string[]; note: string };
   };
