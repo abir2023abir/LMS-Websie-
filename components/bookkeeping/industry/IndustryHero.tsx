@@ -37,7 +37,7 @@ export default function IndustryHero({ industry, consultHref, selectHref }: { in
             <p className="mt-2 max-w-sm text-xs font-semibold text-[#111827]/70">{hero.ctaNote}</p>
           </div>
           <div>
-            <PicturePanel slug={industry.slug} note={hero.imageNote} className={`mx-auto w-full max-w-md rounded-[28px] border-4 border-white/60 shadow-2xl ${hero.dashboard ? 'aspect-[3/1] sm:aspect-[16/9]' : 'aspect-[2/1] sm:aspect-[4/5]'}`} />
+            <PicturePanel slug={industry.slug} note={hero.imageNote} image={hero.image} sizes="(min-width: 768px) 448px, 100vw" priority className={`mx-auto w-full max-w-md rounded-[28px] border-4 border-white/60 shadow-2xl ${hero.dashboard ? 'aspect-[3/1] sm:aspect-[16/9]' : 'aspect-[2/1] sm:aspect-[4/5]'}`} />
             {hero.dashboard && (
               <div className="mx-auto mt-3 w-full max-w-md rounded-3xl bg-white p-4 shadow-xl sm:mt-4 sm:p-5">
                 <h2 className="font-display text-sm font-extrabold sm:text-base">{hero.dashboard.title}</h2>

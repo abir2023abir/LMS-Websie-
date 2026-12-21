@@ -23,7 +23,7 @@ export default function IndustryProfiles({ slug, profiles }: { slug: string; pro
         return (
           <article key={profile.title} className={`flex flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-[0_2px_10px_rgba(15,37,87,0.06)] sm:rounded-2xl ${expanded || lastAlone ? 'col-span-2 md:col-span-1' : ''}`}>
             <div className="relative">
-              <PicturePanel slug={slug} note={profile.imageNote} className={lastAlone ? 'aspect-[4/1] md:aspect-[16/9]' : 'aspect-[16/9]'} />
+              <PicturePanel slug={slug} note={profile.imageNote} image={profile.image} className={lastAlone ? 'aspect-[4/1] md:aspect-[16/9]' : 'aspect-[16/9]'} />
               <span aria-hidden="true" className="absolute left-2 top-2 flex h-7 w-7 items-center justify-center rounded-lg bg-white text-[#1F58C0] shadow-md sm:left-3 sm:top-3 sm:h-9 sm:w-9">
                 <Icon className="h-3.5 w-3.5 sm:h-[18px] sm:w-[18px]" />
               </span>

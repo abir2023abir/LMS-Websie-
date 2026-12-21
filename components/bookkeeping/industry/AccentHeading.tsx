@@ -17,8 +17,8 @@ export default function AccentHeading({ text, highlight, accent = 'text-[#A16207
   );
 }
 
-/** The last words of a heading, for headings that name no phrase of their own. */
+/** The last words of a heading, for headings that name no phrase of their own. The first word always stays plain, so a short heading is never coloured whole. */
 export function lastWords(text: string, count: number) {
   const words = text.trim().split(/\s+/);
-  return words.slice(-Math.min(count, words.length)).join(' ');
+  return words.slice(-Math.max(1, Math.min(count, words.length - 1))).join(' ');
 }
