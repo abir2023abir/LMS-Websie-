@@ -51,7 +51,8 @@ export default function HeroEditor() {
       if (res.ok) {
         toast.success('Hero section saved successfully!');
       } else {
-        toast.error('Failed to save hero section');
+        const problem = await res.json().catch(() => null);
+        toast.error(problem?.error || 'Failed to save hero section');
       }
     } catch (error) {
       console.error('Error saving hero content:', error);

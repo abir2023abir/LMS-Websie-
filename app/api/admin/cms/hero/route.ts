@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getHeroContent, saveHeroContent } from '@/lib/cms-db';
-import { requireAdmin, requireAdminWrite } from '@/lib/admin-guard';
+import { requireAdminWrite } from '@/lib/admin-guard';
+import { kvHealth } from '@/lib/kv-store';
 
 export async function GET() {
   try {
@@ -14,11 +15,21 @@ export async function GET() {
 
 export async function POST(request: NextRequest) {
   try {
-    const cookieStore = await import('next/headers').then(m => m.cookies());
-    const adminSession = cookieStore.get('admin_session');
-
     const denied = await requireAdminWrite('Landing Page CMS');
     if (denied) return denied;
+
+    // On Vercel a save without the Supabase key lands in a temporary folder that is lost and is not shared
+    // between servers, so the picture would look saved but never change. Say so instead.
+    const health = await kvHealth();
+    if (process.env.VERCEL && health.mode === 'file') {
+      return NextResponse.json(
+        { error: 'This site cannot save changes yet: SUPABASE_SERVICE_ROLE_KEY is not set for this deployment (Vercel → Settings → Environment Variables, include Preview).' },
+        { status: 503 },
+      );
+    }
+    if (!health.ok) {
+      return NextResponse.json({ error: health.message || 'The storage is not ready.' }, { status: 503 });
+    }
 
     const data = await request.json();
     const id = await saveHeroContent(data);
