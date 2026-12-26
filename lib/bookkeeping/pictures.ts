@@ -1,10 +1,10 @@
-// Photos of the bookkeeping industry pages. The files live in public/images/bookkeeping
-// (free Unsplash photos, see SOURCES.txt there). Names: <industry slug>-hero.jpg for the big picture
+// Photos of the bookkeeping industry pages. The files live in public/images/industries
+// (where each came from: SOURCES.txt there). Names: <industry slug>-hero.jpg for the big picture
 // and <industry slug>-1/2/3.jpg for the three cards, in the order the cards are written.
 
-const FOLDER = '/images/bookkeeping';
+const FOLDER = '/images/industries';
 
-/** The big picture at the top of an industry page. */
+/** The picture of an industry's card under "Who we help". The page's own hero picture is in /images/hero. */
 export function industryHeroPicture(slug: string) {
   return `${FOLDER}/${slug}-hero.jpg`;
 }
@@ -16,6 +16,3 @@ export function industryCardPicture(slug: string, index: number) {
 
 /** The side picture of the bookkeeping assessment. */
 export const ASSESSMENT_PICTURE = `${FOLDER}/assessment.jpg`;
-
-/** The picture on the main bookkeeping page's first section. */
-export const BOOKKEEPING_HERO_PICTURE = `${FOLDER}/bookkeeping-hero.jpg`;

@@ -26,7 +26,7 @@ const bn: Record<string, string> = {
   'For businesses managing regular sales, purchases, and operational transactions.': 'যেসব ব্যবসা নিয়মিত বিক্রি, কেনাকাটা ও দৈনন্দিন লেনদেন সামলায়, তাদের জন্য।',
 
   'Service-Based Businesses': 'সেবাভিত্তিক ব্যবসা',
-  'A service provider reviewing client payments and invoices.': 'একজন সেবাদাতা ক্লায়েন্টের পেমেন্ট ও ইনভয়েস দেখছেন।',
+  'A trainer working with a client at a gym.': 'একজন প্রশিক্ষক জিমে ক্লায়েন্টের সাথে কাজ করছেন।',
   'Businesses providing client services, repairs, maintenance, consulting, or professional support.': 'যেসব ব্যবসা ক্লায়েন্ট সেবা, মেরামত, রক্ষণাবেক্ষণ, কনসালটিং বা পেশাগত সহায়তা দেয়।',
   'Client payments and invoices': 'ক্লায়েন্টের পেমেন্ট ও ইনভয়েস',
   'Project and service costs': 'প্রজেক্ট ও সেবার খরচ',
@@ -34,7 +34,7 @@ const bn: Record<string, string> = {
   'For organizations delivering ongoing services and managing client financial activity.': 'যেসব প্রতিষ্ঠান নিয়মিত সেবা দেয় এবং ক্লায়েন্টের আর্থিক লেনদেন সামলায়, তাদের জন্য।',
 
   'Independent & Growing Businesses': 'স্বাধীন ও বড় হতে থাকা ব্যবসা',
-  'A freelancer or entrepreneur reviewing income sources and operating costs.': 'একজন ফ্রিল্যান্সার বা উদ্যোক্তা আয়ের উৎস ও পরিচালন খরচ দেখছেন।',
+  'A growing business loading orders at a warehouse.': 'একটি বাড়ন্ত ব্যবসা গুদামে অর্ডার লোড করছে।',
   'Freelancers, entrepreneurs, startups, and organizations managing different income sources and operating costs.': 'ফ্রিল্যান্সার, উদ্যোক্তা, স্টার্টআপ ও এমন প্রতিষ্ঠান, যারা নানা উৎসের আয় ও পরিচালন খরচ সামলায়।',
   'Multiple revenue sources': 'আয়ের একাধিক উৎস',
   'Business and operating costs': 'ব্যবসা ও পরিচালন খরচ',

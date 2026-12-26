@@ -18,7 +18,7 @@ const bn: Record<string, string> = {
   'From property commissions and rental income to development budgets, material purchases, subcontractor payments, and project costs, each business needs organized financial records.': 'প্রপার্টি কমিশন ও ভাড়ার আয় থেকে শুরু করে ডেভেলপমেন্ট বাজেট, মালামাল কেনা, সাব-কন্ট্রাক্টর পেমেন্ট এবং প্রজেক্টের খরচ পর্যন্ত, প্রতিটি ব্যবসার গোছানো আর্থিক রেকর্ড দরকার।',
   'Three business profiles, each with distinct financial characteristics and bookkeeping considerations.': 'তিন ধরনের ব্যবসা, যাদের প্রত্যেকের আর্থিক বৈশিষ্ট্য ও বুককিপিংয়ের বিবেচ্য বিষয় আলাদা।',
   'Real Estate Agents & Property Professionals': 'রিয়েল এস্টেট এজেন্ট ও প্রপার্টি পেশাজীবী',
-  'Real estate agent discussing a property transaction with clients.': 'রিয়েল এস্টেট এজেন্ট ক্লায়েন্টদের সাথে একটি প্রপার্টি লেনদেন নিয়ে কথা বলছেন।',
+  'Property professional reviewing building plans at a site.': 'প্রপার্টি পেশাজীবী নির্মাণস্থলে ভবনের নকশা দেখছেন।',
   'Built for agents, brokers, and real estate professionals managing property transactions, commissions, and recurring business costs.': 'যেসব এজেন্ট, ব্রোকার ও রিয়েল এস্টেট পেশাজীবী প্রপার্টি লেনদেন, কমিশন এবং নিয়মিত ব্যবসায়িক খরচ সামলান, তাদের জন্য।',
   'Commission income and brokerage fee tracking': 'কমিশনের আয় ও ব্রোকারেজ ফি-র হিসাব রাখা',
   'Closing and transaction expense records': 'ডিল ক্লোজিং ও লেনদেনের খরচের রেকর্ড',

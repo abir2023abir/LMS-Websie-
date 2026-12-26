@@ -2,6 +2,6 @@ Each hero is one finished picture: background, photo and decoration together.
 <page>.webp        1920 x 960, computers
 <page>-mobile.webp  900 x 1600, phones
 
-Photos inside them come from this site's own folders (../bookkeeping, see SOURCES.txt there, and
-../student.png), except "courses", which is the client's picture "07. WHY CHOOSE US SECTION.png".
-../service-section.webp is the client's picture "06. Service Part.png".
+Photos inside them come from the client's Drive folders "Home" and "Service", except:
+home (../student.png), about and restaurants (Unsplash, see the other SOURCES.txt files), verify-certificate (drawn).
+../service-section.webp is the client's "06. Service Part.png"; ../logo.png is the client's logo, ../logo-white.png the same in white.

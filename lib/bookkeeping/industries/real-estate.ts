@@ -31,7 +31,7 @@ const content: IndustryContent = {
     profiles: [
       {
         title: 'Real Estate Agents & Property Professionals',
-        imageNote: 'Real estate agent discussing a property transaction with clients.',
+        imageNote: 'Property professional reviewing building plans at a site.',
         summary: 'Built for agents, brokers, and real estate professionals managing property transactions, commissions, and recurring business costs.',
         points: ['Commission income and brokerage fee tracking', 'Closing and transaction expense records', 'Marketing and operating expenses'],
         bestFor: 'For professionals managing property sales and client transactions.',

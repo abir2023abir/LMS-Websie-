@@ -56,7 +56,7 @@ export default function AdminLoginForm() {
       <div className="relative z-10 w-full max-w-md">
         {/* Logo & Title */}
         <div className="text-center mb-8 space-y-4">
-          <BrandLogo className="mx-auto h-16 w-auto" />
+          <BrandLogo onDark className="mx-auto h-16 w-auto" />
           <div>
             <h1 className="font-display font-extrabold text-2xl text-white tracking-tight">
               Admin Panel

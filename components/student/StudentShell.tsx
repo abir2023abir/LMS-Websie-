@@ -65,7 +65,7 @@ export default function StudentShell({ active, title, children }: { active: Stud
         <div className="border-b border-white/10 bg-gradient-to-br from-[#172033] to-[#0c1222] px-5 py-5">
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
-              <Link href="/" aria-label="Career Bridge.Studio home"><BrandLogo className="h-12 w-auto" /></Link>
+              <Link href="/" aria-label="Career Bridge.Studio home"><BrandLogo onDark className="h-12 w-auto" /></Link>
               <p className="mt-3 font-display text-sm font-extrabold tracking-tight text-white">Student</p>
               <p className="truncate text-[11px] font-medium text-slate-400">{name}</p>
             </div>

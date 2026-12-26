@@ -17,7 +17,7 @@ export async function setSamples(on: boolean) {
   await kvSet(KEY, { on });
 }
 
-const picture = (name: string) => `/images/bookkeeping/${name}.jpg`;
+const picture = (name: string) => `/images/samples/${name}.jpg`;
 /** A six-second clip made for this site, so the play button can be tried. */
 const SAMPLE_VIDEO = '/videos/sample.mp4';
 
