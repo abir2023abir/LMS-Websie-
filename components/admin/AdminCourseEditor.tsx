@@ -318,7 +318,7 @@ export default function AdminCourseEditor({
                   onChange={(e) => setModules((prev) => prev.map((item) => item.id === mod.id ? { ...item, title: e.target.value } : item))}
                   className={fieldClass}
                 />
-                <button type="button" onClick={() => setModules((prev) => prev.filter((item) => item.id !== mod.id))} className="text-xs font-bold text-rose-600">Remove</button>
+                <button type="button" onClick={() => setModules((prev) => prev.filter((item) => item.id !== mod.id))} className="shrink-0 text-xs font-bold text-rose-600">Remove</button>
               </div>
               {mod.lessons.map((lesson, lessonIndex) => (
                 <div key={lesson.id} className="space-y-1 rounded-xl bg-white p-3">

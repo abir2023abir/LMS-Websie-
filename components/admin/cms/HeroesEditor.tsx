@@ -112,7 +112,7 @@ export default function HeroesEditor() {
             <img src={hero.mobileImageUrl || hero.imageUrl} alt="" className="absolute inset-x-0 bottom-0 h-auto w-full" />
             <div className="absolute inset-x-0 top-0 space-y-1 p-2.5">
               <p className="break-words font-display text-[11px] font-extrabold leading-tight">{hero.headline || 'Title'}</p>
-              <p className="line-clamp-4 text-[7px] font-medium leading-snug opacity-85">{hero.description}</p>
+              <p className="line-clamp-4 text-[8px] font-medium leading-snug opacity-85">{hero.description}</p>
             </div>
           </div>
         </div>

@@ -63,7 +63,7 @@ export default function InternalSignUpPage() {
 
   return (
     <div className="min-h-screen bg-slate-900 text-white flex flex-col justify-center py-12 px-4">
-      <Link href="/admin" className="absolute top-6 left-6 text-xs font-bold text-slate-400 hover:text-white flex items-center gap-2">
+      <Link href="/admin" className="absolute left-4 top-4 min-h-10 px-2 text-xs font-bold text-slate-400 hover:text-white flex items-center gap-2">
         <ArrowLeft className="w-4 h-4" /> Admin
       </Link>
       <div className="max-w-md mx-auto w-full space-y-6">

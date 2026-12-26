@@ -383,7 +383,7 @@ export default function TeacherPanelPage() {
           <DashboardCalendar />
 
           {/* ── UPLOADED COURSES TABLE ── */}
-          <div className="bg-white rounded-3xl border border-slate-200/80 p-6 sm:p-8 shadow-sm">
+          <div className="bg-white rounded-3xl border border-slate-200/80 p-4 sm:p-8 shadow-sm">
             <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-6">
               <div>
                 <h2 className="font-display font-bold text-xl text-[#111827]">
@@ -432,7 +432,7 @@ export default function TeacherPanelPage() {
                       <tr key={c.id} className="hover:bg-slate-50 transition-colors">
                         <td className="py-4 px-4">
                           <div className="flex items-center gap-3">
-                            <div className="relative w-14 h-10 rounded-lg overflow-hidden bg-slate-100 flex-shrink-0 border border-slate-200">
+                            <div className="relative w-10 h-8 rounded-lg sm:w-14 sm:h-10 overflow-hidden bg-slate-100 flex-shrink-0 border border-slate-200">
                               <Image
                                 src={
                                   c.thumbnail ||
@@ -444,10 +444,10 @@ export default function TeacherPanelPage() {
                               />
                             </div>
                             <div>
-                              <div className="font-bold text-[#111827] leading-snug line-clamp-1">
+                              <div className="font-bold text-[#111827] leading-snug line-clamp-3 sm:line-clamp-1">
                                 {c.title}
                               </div>
-                              <div className="text-xs text-slate-500 line-clamp-1">
+                              <div className="text-xs text-slate-500 line-clamp-1 max-sm:hidden">
                                 {c.description}
                               </div>
                             </div>

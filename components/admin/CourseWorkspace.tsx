@@ -102,12 +102,12 @@ export default function CourseWorkspace({
     <div data-course-workspace role="dialog" aria-modal="true" aria-label={`Course workspace: ${title}`} className="fixed inset-0 z-[70] flex flex-col bg-slate-100 text-slate-900">
       {/* ── Header ── */}
       <header className="shrink-0 bg-[#111827] text-white">
-        <div className="mx-auto flex w-full max-w-7xl items-center gap-4 px-4 py-4 sm:px-6">
+        <div className="mx-auto flex w-full max-w-7xl flex-wrap items-center gap-x-4 gap-y-3 px-4 py-4 sm:px-6 lg:flex-nowrap">
           <div className="hidden h-14 w-24 shrink-0 overflow-hidden rounded-xl border border-white/15 bg-white/10 sm:block">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             {thumbnail && <img src={thumbnail} alt="" className="h-full w-full object-cover" />}
           </div>
-          <div className="min-w-0 flex-1">
+          <div className="min-w-0 flex-1 basis-full sm:basis-3/5 lg:basis-0">
             <p className="text-[11px] font-extrabold uppercase tracking-[0.18em] text-[#FACC15]">Course workspace{category ? ` · ${category}` : ''}</p>
             <h2 className="truncate font-display text-lg font-extrabold sm:text-2xl">{title || 'Untitled course'}</h2>
           </div>

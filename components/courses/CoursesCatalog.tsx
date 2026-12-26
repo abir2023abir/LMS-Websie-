@@ -148,7 +148,7 @@ export default function CoursesCatalog({ hero }: { hero: HeroContent }) {
                       unoptimized={!course.thumbnail.startsWith('https://images.unsplash.com/')}
                       className="object-cover group-hover:scale-105 transition-transform duration-500"
                     />
-                    <span className="absolute left-1.5 top-1.5 bg-[#111827]/90 text-[#FACC15] text-[9px] font-extrabold uppercase tracking-wide px-2 py-0.5 md:left-3.5 md:top-3.5 md:px-3 md:py-1 md:text-[10px] rounded-full backdrop-blur-md shadow">
+                    <span className="absolute left-1.5 top-1.5 bg-[#111827]/90 text-[#FACC15] text-[10px] font-extrabold uppercase tracking-wide px-2 py-0.5 md:left-3.5 md:top-3.5 md:px-3 md:py-1 md:text-[10px] rounded-full backdrop-blur-md shadow">
                       {course.category}
                     </span>
                   </div>

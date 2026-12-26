@@ -92,7 +92,7 @@ export default function LessonSteps({
             {timeline.status !== 'completed' && timeline.status !== 'expired' && <span>Minimum time per lesson: {timeline.minimumHours} h</span>}
           </div>
           {due && lesson.state !== 'done' && (
-            <p className="flex items-center gap-2 font-bold text-[#111827]"><Clock className="h-4 w-4 text-amber-600" />This lesson is due {when(lesson.dueAt as string)} · {left(due.getTime() - Date.now())} left{lesson.allocationHours ? ` (${lesson.allocationHours} h for this lesson)` : ''}</p>
+            <p className="flex items-start gap-2 font-bold text-[#111827]"><Clock className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />This lesson is due {when(lesson.dueAt as string)} · {left(due.getTime() - Date.now())} left{lesson.allocationHours ? ` (${lesson.allocationHours} h for this lesson)` : ''}</p>
           )}
           {!!lesson.rescheduled && lesson.state !== 'done' && <p className="text-xs text-slate-600">The time for this lesson ran out, so it was recalculated from the time left. It never goes below {timeline.minimumHours} h.</p>}
           {timeline.warning && (
@@ -112,7 +112,7 @@ export default function LessonSteps({
       )}
 
       {/* The six parts */}
-      <ol className="grid gap-2 sm:grid-cols-[repeat(auto-fit,minmax(130px,1fr))]">
+      <ol className="grid gap-2 sm:grid-cols-[repeat(auto-fit,minmax(170px,1fr))]">
         {lesson.steps.map((step, index) => {
           const Icon = icons[step.key];
           return (
@@ -121,7 +121,7 @@ export default function LessonSteps({
                 {step.state === 'done' ? <Check className="h-4 w-4" /> : step.state === 'locked' ? <Lock className="h-3.5 w-3.5" /> : index + 1}
               </span>
               <span className="min-w-0">
-                <span className="flex items-center gap-1 text-xs font-bold text-[#111827]"><Icon className="h-3.5 w-3.5 shrink-0" /><span className="truncate">{step.label}</span></span>
+                <span className="flex items-start gap-1 text-xs font-bold text-[#111827]"><Icon className="mt-px h-3.5 w-3.5 shrink-0" /><span>{step.label}</span></span>
                 <span className="block text-[10px] leading-snug text-slate-500">{step.detail}</span>
               </span>
             </li>

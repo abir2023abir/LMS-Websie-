@@ -125,7 +125,7 @@ export default function ClassroomPreviewPage() {
           <p className="py-16 text-center text-sm text-slate-500">Loading preview…</p>
         ) : (
           <>
-            <nav aria-label="Classroom preview parts" className="grid grid-cols-4 gap-1.5 sm:flex sm:flex-wrap sm:gap-2">
+            <nav aria-label="Classroom preview parts" className="grid grid-cols-4 gap-1.5 max-[319px]:grid-cols-3 sm:flex sm:flex-wrap sm:gap-2">
               {TABS.map(({ id, label, icon: Icon }) => (
                 <button key={id} type="button" onClick={() => setTab(id)} aria-current={tab === id ? 'page' : undefined}
                   className={`flex min-h-12 flex-col items-center justify-center gap-0.5 rounded-2xl px-0.5 text-center text-[10px] font-bold sm:min-h-10 sm:shrink-0 sm:flex-row sm:gap-2 sm:whitespace-nowrap sm:rounded-full sm:px-4 sm:text-xs transition-colors ${tab === id ? 'bg-[#FACC15] text-[#111827]' : 'bg-white text-slate-600 hover:text-[#111827]'}`}>
@@ -157,7 +157,7 @@ export default function ClassroomPreviewPage() {
                         {[['Total Lessons', lessons], ['Assignments', data.assignments.length], ['Quizzes', data.quizzes.length], ['Exams', data.exams.length]].map(([label, value]) => (
                           <div key={label} className="flex flex-col-reverse items-center justify-end rounded-2xl border border-slate-200 px-1 py-2.5 text-center sm:items-start sm:p-4 sm:text-left">
                             <dd className="font-display text-2xl font-extrabold">{value}</dd>
-                            <dt className="text-[10px] font-semibold leading-tight text-slate-500 sm:text-xs">{label}</dt>
+                            <dt className="text-[10px] font-semibold leading-tight tracking-tight text-slate-500 sm:text-xs sm:tracking-normal">{label}</dt>
                           </div>
                         ))}
                       </dl>

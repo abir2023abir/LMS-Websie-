@@ -107,13 +107,13 @@ export default function LiveProgrammes({ hideWhenEmpty = false }: { hideWhenEmpt
                     ) : (
                       <div className="absolute inset-0 flex flex-col items-center justify-center text-[#FACC15]">
                         <span className="mt-4 font-display text-3xl font-extrabold leading-none md:mt-0 md:text-6xl">{date.toLocaleDateString('en-BD', { day: 'numeric', timeZone: 'Asia/Dhaka' })}</span>
-                        <span className="mt-1 text-center text-[9px] font-bold uppercase tracking-[0.08em] text-white md:mt-2 md:text-sm md:tracking-[0.2em]">{date.toLocaleDateString('en-BD', { month: 'long', year: 'numeric', timeZone: 'Asia/Dhaka' })}</span>
+                        <span className="mt-1 text-center text-[10px] font-bold uppercase tracking-[0.08em] text-white md:mt-2 md:text-sm md:tracking-[0.2em]">{date.toLocaleDateString('en-BD', { month: 'long', year: 'numeric', timeZone: 'Asia/Dhaka' })}</span>
                       </div>
                     )}
                     {programme.sample && <SampleBadge className="absolute bottom-2 left-2 z-10" />}
-                    <div className="absolute inset-x-1.5 top-1.5 flex items-start justify-between gap-1 md:inset-x-3 md:top-3 md:gap-2">
-                      <span className="rounded-full bg-[#FACC15] px-1.5 py-0.5 text-[8px] font-extrabold uppercase tracking-wide text-[#111827] shadow md:px-3 md:py-1 md:text-[11px]">{programme.format || 'Live Online'}</span>
-                      <span className="rounded-full border border-white/20 bg-[#111827]/90 px-1.5 py-0.5 text-[8px] font-extrabold text-[#FACC15] shadow md:px-3 md:py-1 md:text-[11px]">Upcoming</span>
+                    <div className="absolute inset-x-1.5 top-1.5 flex flex-wrap items-start justify-between gap-1 md:inset-x-3 md:top-3 md:gap-2">
+                      <span className="rounded-full bg-[#FACC15] px-1.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wide text-[#111827] shadow md:px-3 md:py-1 md:text-[11px]">{programme.format || 'Live Online'}</span>
+                      <span className="rounded-full border border-white/20 bg-[#111827]/90 px-1.5 py-0.5 text-[10px] font-extrabold text-[#FACC15] shadow md:px-3 md:py-1 md:text-[11px]">Upcoming</span>
                     </div>
                   </div>
 

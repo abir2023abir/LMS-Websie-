@@ -114,15 +114,17 @@ export default function Testimonials({ page = 'home' }: { page?: 'home' | 'conta
             >
               <ArrowLeft className="h-4 w-4" />
             </button>
-            <div className="flex items-center gap-1.5" role="group" aria-label="Choose learner review">
+            <div className="flex items-center" role="group" aria-label="Choose learner review">
               {reviews.map((review, index) => (
                 <button
                   key={review.id}
                   onClick={() => setCurrentIndex(index)}
-                  className={`h-2.5 rounded-full transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FACC15] ${index === currentIndex ? 'w-6 bg-[#FACC15]' : 'w-2.5 bg-white/25 hover:bg-white/50'}`}
+                  className="group flex h-9 min-w-6 items-center justify-center rounded-full px-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FACC15]"
                   aria-label={`Show learner review ${index + 1}`}
                   aria-current={index === currentIndex}
-                />
+                >
+                  <span className={`h-2.5 rounded-full transition-all ${index === currentIndex ? 'w-6 bg-[#FACC15]' : 'w-2.5 bg-white/25 group-hover:bg-white/50'}`} />
+                </button>
               ))}
             </div>
             <button

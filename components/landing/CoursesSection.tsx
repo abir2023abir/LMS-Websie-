@@ -101,7 +101,7 @@ export default function CoursesSection() {
                     unoptimized={!course.thumbnail.startsWith('https://images.unsplash.com/')}
                     className="object-cover group-hover:scale-105 transition-transform duration-500"
                   />
-                  <span className="absolute left-1.5 top-1.5 bg-[#111827]/90 text-[#FACC15] text-[9px] font-extrabold px-2 py-0.5 rounded-full md:left-3 md:top-3 md:px-2.5 md:py-1 md:text-[10px] backdrop-blur-md border border-white/10">
+                  <span className="absolute left-1.5 top-1.5 bg-[#111827]/90 text-[#FACC15] text-[10px] font-extrabold px-2 py-0.5 rounded-full md:left-3 md:top-3 md:px-2.5 md:py-1 md:text-[10px] backdrop-blur-md border border-white/10">
                     {course.category}
                   </span>
                 </div>
@@ -129,16 +129,16 @@ export default function CoursesSection() {
                     </p>
                   </div>
 
-                  <div className="pt-2 border-t border-white/10 flex flex-col items-stretch gap-1.5 md:flex-row md:items-center md:justify-between md:gap-0 md:pt-3">
+                  <div className="pt-2 border-t border-white/10 flex flex-col items-stretch gap-1.5 md:pt-3 lg:flex-row lg:items-center lg:justify-between lg:gap-2">
                     <span className="font-display font-extrabold text-base text-[#FACC15] md:text-2xl">
                       {priceOf(course) === 0 ? 'Free' : takaFromUsd(priceOf(course))}
                     </span>
                     <Link
                       href={`/courses/${course.id}`}
-                      className="group flex items-center justify-center gap-2 bg-[#FACC15] hover:bg-[#eab308] text-[#111827] rounded-full px-2 py-1.5 text-[11px] font-extrabold md:justify-start md:pl-4 md:pr-1 md:text-xs transition-all shadow-md shadow-[#FACC15]/20"
+                      className="group flex items-center justify-center gap-2 bg-[#FACC15] hover:bg-[#eab308] text-[#111827] rounded-full px-2 py-1.5 whitespace-nowrap text-[11px] font-extrabold md:text-xs lg:justify-start lg:pl-4 lg:pr-1 transition-all shadow-md shadow-[#FACC15]/20"
                     >
                       <span>View Course</span>
-                      <div className="hidden w-6 h-6 rounded-full bg-[#111827] items-center justify-center md:flex">
+                      <div className="hidden w-6 h-6 rounded-full bg-[#111827] items-center justify-center lg:flex">
                         <ArrowRight className="w-3.5 h-3.5 text-[#FACC15]" />
                       </div>
                     </Link>

@@ -87,12 +87,12 @@ export default function AdminPaymentsBoard() {
 
   return (
     <section className="bg-white rounded-3xl p-6 shadow-sm border border-slate-100 space-y-4">
-      <div className="flex items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-3 sm:flex-nowrap">
         <div>
           <h2 className="font-display font-extrabold text-xl">Payment records ({payments.length})</h2>
           <p className="text-xs text-slate-500">Online (SSLCommerz) payments are confirmed automatically. For bKash, Nagad or Rocket Send Money, check the Transaction ID in your account, then Approve — the course opens for the student straight away.</p>
         </div>
-        <button type="button" onClick={() => { setDraft(empty); setFile(null); setNote(''); setOpen(true); }} className="bg-[#FACC15] text-[#111827] text-xs font-bold px-4 py-2 rounded-full">Add manual payment</button>
+        <button type="button" onClick={() => { setDraft(empty); setFile(null); setNote(''); setOpen(true); }} className="shrink-0 whitespace-nowrap bg-[#FACC15] text-[#111827] text-xs font-bold px-4 py-2 rounded-full">Add manual payment</button>
       </div>
       {loadError && <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-700">{loadError} <button type="button" onClick={() => void load()} className="ml-2 font-bold underline">Try again</button></div>}
       {loading ? <div className="py-10 text-center text-sm text-slate-500">Loading payment records…</div> : payments.length === 0 ? <div className="rounded-2xl bg-slate-50 p-10 text-center"><p className="font-semibold text-slate-700">No payment records yet</p><p className="mt-1 text-sm text-slate-500">Verified and manually recorded payments will appear here.</p></div> : <div className="overflow-x-auto">

@@ -118,7 +118,7 @@ export default function AdminLiveClasses({ courseId, headless = false, command, 
                   <span className={`shrink-0 rounded-full px-2.5 py-0.5 text-[11px] font-bold ${!live.published ? 'bg-slate-100 text-slate-600' : past ? 'bg-slate-100 text-slate-600' : 'bg-emerald-50 text-emerald-700'}`}>{!live.published ? 'Draft' : past ? 'Ended' : 'Scheduled'}</span>
                 </div>
                 <p className="flex items-center gap-1.5 text-sm text-slate-700"><CalendarClock className="h-4 w-4 text-amber-600" />{when(live.startsAt)} · {live.durationMinutes} min</p>
-                {live.joinUrl ? <a href={live.joinUrl} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 truncate text-xs font-semibold text-sky-700 hover:underline"><ExternalLink className="h-3.5 w-3.5 shrink-0" />{live.joinUrl}</a> : <p className="text-xs text-amber-700">No meeting link yet</p>}
+                {live.joinUrl ? <a href={live.joinUrl} target="_blank" rel="noopener noreferrer" className="flex min-h-8 items-center gap-1 truncate text-xs font-semibold text-sky-700 lg:min-h-0 hover:underline"><ExternalLink className="h-3.5 w-3.5 shrink-0" />{live.joinUrl}</a> : <p className="text-xs text-amber-700">No meeting link yet</p>}
                 <div className="mt-auto flex items-center gap-1">
                   <button type="button" onClick={() => setAttendance({ live, picked: [...live.attendees] })} className="inline-flex items-center gap-1.5 rounded-lg bg-[#FEF9C3] px-3 py-1.5 text-xs font-bold text-[#A16207]"><CheckSquare className="h-3.5 w-3.5" />Attendance {live.attendees.length}/{students.length}</button>
                   <span className="flex-1" />

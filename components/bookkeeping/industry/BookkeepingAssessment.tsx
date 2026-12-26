@@ -203,7 +203,7 @@ export default function BookkeepingAssessment({ spec, preset, industry, sector, 
                       return (
                         <fieldset key={question.id} id={`question-${question.id}`} aria-describedby={invalid ? errorId : undefined} className="mt-4 scroll-mt-28">
                           <legend className={question.label ? 'text-[13px] font-bold sm:text-sm' : 'sr-only'}>{question.label || section.title}</legend>
-                          <div className="mt-2 grid grid-cols-2 gap-2">
+                          <div className="mt-2 grid grid-cols-2 gap-2 max-[359px]:grid-cols-1">
                             {(question.options || []).map((option) => {
                               const checked = picked.includes(option.label);
                               return (

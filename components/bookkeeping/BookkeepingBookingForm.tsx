@@ -285,7 +285,7 @@ export default function BookkeepingBookingForm({ industry, industries, planNames
                     if (!day) return <span key={`empty-${index}`} />;
                     const value = key(day);
                     const disabled = day < today || day > lastDay || day.getDay() === 0 || day.getDay() === 6;
-                    return <button key={value} type="button" disabled={disabled} aria-pressed={date === value} onClick={() => { if (value === date) return; setDate(value); setTime(''); setBooked([]); }} className={`mx-auto flex h-9 w-9 items-center justify-center rounded-full text-sm transition ${date === value ? 'bg-white font-bold text-[#0f5dbb]' : disabled ? 'cursor-not-allowed text-blue-200/40' : 'hover:bg-white/20'}`}>{day.getDate()}</button>;
+                    return <button key={value} type="button" disabled={disabled} aria-pressed={date === value} onClick={() => { if (value === date) return; setDate(value); setTime(''); setBooked([]); }} className={`mx-auto flex h-9 w-full max-w-9 items-center justify-center rounded-full text-sm transition ${date === value ? 'bg-white font-bold text-[#0f5dbb]' : disabled ? 'cursor-not-allowed text-blue-200/40' : 'hover:bg-white/20'}`}>{day.getDate()}</button>;
                   })}
                 </div>
                 <ul className="mt-3 space-y-2 border-t border-white/15 pt-3 text-xs text-blue-100 sm:mt-6 sm:pt-4">

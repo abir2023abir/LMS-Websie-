@@ -77,7 +77,7 @@ export default function ShortVideoList({ videos, onEdit, onDelete }: { videos: S
               <p className="truncate font-bold text-[#111827]">{video.title}</p>
               <p className="text-[11px] font-bold text-[#A16207]">Lecture {video.id}</p>
             </div>
-            <div className="flex items-center gap-1.5">
+            <div className="flex flex-wrap items-center gap-1.5">
               <button type="button" onClick={() => copy(video)} className="inline-flex min-h-10 items-center gap-1.5 rounded-full border border-slate-200 px-3.5 text-xs font-bold text-slate-700 hover:bg-slate-50">
                 {copied === video.id ? <Check className="h-3.5 w-3.5 text-emerald-600" /> : <Copy className="h-3.5 w-3.5" />}{copied === video.id ? 'Copied' : 'Copy'}
               </button>

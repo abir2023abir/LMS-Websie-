@@ -51,7 +51,7 @@ export default function FloatingNavbar({ items }: { items?: NavItem[] } = {}) {
                 key={item.name}
                 href={item.href}
                 aria-current={current ? 'page' : undefined}
-                className={`relative flex min-h-9 items-center justify-center whitespace-nowrap rounded-full px-2 text-xs font-semibold transition-colors md:min-h-0 md:px-2.5 md:py-2 md:text-sm lg:px-4 ${
+                className={`relative flex min-h-9 items-center justify-center whitespace-nowrap rounded-full px-1.5 text-xs font-semibold transition-colors max-[319px]:px-0.5 max-[319px]:text-[11px] min-[360px]:px-2 md:min-h-0 md:px-2.5 md:py-2 md:text-sm lg:px-4 ${
                   current ? 'text-[#111827]' : 'text-slate-600 hover:bg-slate-100 hover:text-[#111827]'
                 }`}
               >
