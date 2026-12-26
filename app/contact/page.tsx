@@ -20,7 +20,9 @@ export const metadata: Metadata = {
   description: 'Get in touch with Career Bridge.Studio or book a consultation with our team.',
 };
 
-export default async function ContactPage({ searchParams }: { searchParams?: Record<string, string | string[] | undefined> }) {
+export default async function ContactPage(props: { searchParams?: Promise<Record<string, string | string[] | undefined>> }) {
+  // Which form to open and what to fill in travels in the address, for example ?industry=law-firms.
+  const searchParams = await props.searchParams;
   const initialService = typeof searchParams?.service === 'string' ? searchParams.service : '';
   const initialBilling = typeof searchParams?.billing === 'string' ? searchParams.billing : '';
   // Coming from an industry's bookkeeping page: the 30-minute bookkeeping consultation.

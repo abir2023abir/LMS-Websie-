@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { courseAccessDenied } from '@/lib/mentor-scope';
 import { requireAdmin, requireAdminWrite } from '@/lib/admin-guard';
 import { listCourseEdits, saveCourseEdit, type CourseEdit } from '@/lib/course-edits';
+import { pictureAddress } from '@/lib/media-store';
 import { COURSE_TYPES } from '@/types/course';
 
 export const dynamic = 'force-dynamic';
@@ -46,13 +47,15 @@ export async function PUT(request: Request) {
     }
     if (typeof body.thumbnail === 'string') {
       const thumb = body.thumbnail.trim();
-      if (thumb && !/^(https:\/\/|data:image\/(jpeg|png|webp);base64,)/.test(thumb)) {
-        return NextResponse.json({ success: false, message: 'Image must be an upload or an https link.' }, { status: 400 });
-      }
       if (thumb.length > MAX_IMAGE_CHARS) {
         return NextResponse.json({ success: false, message: 'Image is too large.' }, { status: 400 });
       }
-      patch.thumbnail = thumb;
+      // An uploaded picture gets its own web address, so the course list stays small.
+      const stored = thumb ? await pictureAddress(thumb).catch(() => '') : '';
+      if (thumb && !stored) {
+        return NextResponse.json({ success: false, message: 'Image must be an upload or an https link.' }, { status: 400 });
+      }
+      patch.thumbnail = stored;
     }
     if (body.videos && typeof body.videos === 'object') {
       patch.videos = Object.fromEntries(
