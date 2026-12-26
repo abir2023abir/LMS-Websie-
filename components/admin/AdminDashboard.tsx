@@ -371,7 +371,10 @@ export default function AdminDashboard({
                               />
                             )}
                           </div>
-                          <span className="font-bold text-slate-900 max-w-xs truncate">{course.title}</span>
+                          <span className="min-w-0">
+                            <span className="block font-bold text-slate-900 max-w-xs truncate">{course.title}</span>
+                            {course.hidden && <span className="mt-0.5 inline-block rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-extrabold text-amber-800">Hidden from visitors</span>}
+                          </span>
                         </div>
                       </td>
                       <td className="py-3.5 px-4">

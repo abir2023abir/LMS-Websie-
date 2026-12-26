@@ -1,17 +1,19 @@
 import { NextResponse } from 'next/server';
 import { getAllCourses, createCourse, DEFAULT_COURSE_PICTURE } from '@/lib/db';
 import { pictureAddress } from '@/lib/media-store';
+import { coursesHiddenFromViewer } from '@/lib/course-visibility';
 import { requireAdminWrite } from '@/lib/admin-guard';
 import { staffDenied, staffIdentity } from '@/lib/user-session';
 import { COURSE_TYPES, type CourseSchema, type ModuleSchema } from '@/types/course';
 
 /**
  * GET /api/courses
- * Fetches all available courses.
+ * Fetches the courses this visitor may see. Hidden ones are left out, except for staff and enrolled students.
  */
 export async function GET() {
   try {
-    const courses = await getAllCourses();
+    const [all, hidden] = await Promise.all([getAllCourses(), coursesHiddenFromViewer()]);
+    const courses = all.filter((course) => !hidden.has(String(course.id)));
     return NextResponse.json({
       success: true,
       count: courses.length,

@@ -15,7 +15,7 @@ export default function DemoCoursesButtons({ onChanged }: { onChanged: () => voi
 
   const run = async (action: 'add' | 'remove') => {
     const question = action === 'add'
-      ? 'Add the demo courses? Students and visitors will see them, marked "DEMO". Running this again resets them.'
+      ? 'Add the demo courses? Visitors do not see them until you open one and press Publish Course; "View as Demo Student" shows them all. Running this again resets them.'
       : 'Remove the demo courses with their quizzes, assignments, exams, live classes, discussion and reviews?';
     if (!confirm(question)) return;
     setBusy(action);

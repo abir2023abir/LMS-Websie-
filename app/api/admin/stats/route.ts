@@ -3,7 +3,7 @@ import { NextResponse } from 'next/server';
 import { verifyAdminSession } from '@/lib/auth-server';
 import { currentProfile } from '@/lib/user-session';
 import { requireAdmin } from '@/lib/admin-guard';
-import { listProfiles } from '@/lib/accounts';
+import { listCourseSettings, listProfiles } from '@/lib/accounts';
 import { allEnrollments, enrollmentCount, listPayments } from '@/lib/payments';
 import { kvGet } from '@/lib/kv-store';
 import { listCertificateRecords } from '@/lib/certificate-db';
@@ -18,18 +18,20 @@ export async function GET() {
     let coursesAvailable = false;
     // These stores are independent. Load them together to avoid serial network
     // waits before the admin dashboard can render its real totals.
-    const [profileRows, savedCourses, manualPayments, certificates, enrollmentRoster] = await Promise.all([
+    const [profileRows, savedCourses, manualPayments, certificates, enrollmentRoster, courseSettings] = await Promise.all([
       listProfiles().then((rows) => { profilesAvailable = true; return rows; }).catch(() => []),
       kvGet<any[] | null>('courses', null).then((rows) => { coursesAvailable = true; return rows || []; }).catch(() => []),
       listPayments(),
       listCertificateRecords().catch(() => []),
       allEnrollments().catch(() => ({})),
+      listCourseSettings().catch(() => []),
     ]);
     const realStudents = profileRows.filter((profile) => profile.roles.includes('Student') && !profile.disabled);
     // The course store may fall back to the public sample catalog; analytics
     // only includes course records saved by this LMS.
     const sampleIds = new Set(featuredCourses.map((course) => String(course.id)));
     const courses = savedCourses.filter((course: any) => !sampleIds.has(String(course.id)));
+    const hiddenIds = new Set(courseSettings.filter((row) => row.visibility !== 'published').map((row) => row.course_id));
     const enrolledLearnerIds = Object.keys(enrollmentRoster);
     const realCourseCounts = new Map<string, number>(await Promise.all(courses.map(async (course: any) => [String(course.id), await enrollmentCount(String(course.id))] as const)));
     const paidTransactions = [
@@ -133,6 +135,7 @@ export async function GET() {
           lessonCount: c.lessonCount || 0,
           studentCount: realCourseCounts.get(String(c.id)) || 0,
           thumbnail: c.thumbnail,
+          hidden: hiddenIds.has(String(c.id)),
           rating: c.rating || 0,
         })),
         topCourses,
