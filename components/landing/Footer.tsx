@@ -7,20 +7,20 @@ import BrandLogo from '@/components/brand/BrandLogo';
 
 export default function Footer() {
   return (
-    <footer id="contact" className="border-t border-slate-200 bg-white pt-6 pb-20 text-[#111827] md:pt-10 md:pb-8">
+    <footer id="contact" className="border-t border-slate-200 bg-white pt-6 pb-20 text-[#111827] md:pt-10">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6 md:space-y-10">
         <div className="flex flex-col items-start justify-between gap-3 rounded-3xl border border-slate-200 bg-slate-50 px-4 py-4 sm:gap-5 sm:px-6 sm:py-6 sm:flex-row sm:items-center">
           <div>
             <p className="font-display text-lg font-extrabold text-[#111827] sm:text-xl">Take the next step</p>
             <p className="mt-1 max-w-md text-sm text-[#111827]">Open a course, or talk to the team about bookkeeping for your business.</p>
           </div>
-          <div className="flex flex-wrap gap-3">
+          <div className="flex shrink-0 flex-wrap gap-3">
             <Link href="/courses" className="inline-flex min-h-11 items-center rounded-full border-2 border-[#D4AF37] bg-[#FACC15] px-5 text-sm font-extrabold text-[#111827] hover:bg-[#EAB308]">All courses</Link>
             <Link href="/bookkeeping" className="inline-flex min-h-11 items-center rounded-full border-2 border-[#D4AF37] bg-white px-5 text-sm font-bold text-[#111827] hover:bg-[#FACC15]">Bookkeeping</Link>
           </div>
         </div>
         {/* Top Grid */}
-        <div className={`grid grid-cols-2 gap-x-4 gap-y-5 md:gap-8 ${hasContactDetails || socialLinks.length > 0 ? 'lg:grid-cols-4' : 'lg:grid-cols-3'}`}>
+        <div className={`grid grid-cols-2 gap-x-4 gap-y-5 md:gap-8 ${hasContactDetails || socialLinks.length > 0 ? 'lg:grid-cols-4' : 'md:grid-cols-3'}`}>
           {/* Brand Column */}
           <div className="col-span-2 space-y-3 md:col-span-1 md:space-y-4">
             <Link href="/" className="inline-block" aria-label="Career Bridge Studio home">
@@ -107,11 +107,11 @@ export default function Footer() {
         <div className="flex flex-col items-center justify-between gap-1 border-t border-slate-200 pt-3 text-center text-xs md:gap-3 md:pt-6 text-[#111827] sm:flex-row">
           <p>© {new Date().getFullYear()} Career Bridge.Studio. All rights reserved.</p>
           <div className="flex flex-wrap justify-center gap-x-4 md:gap-y-2">
-            <Link href="/about" className="py-2.5 hover:underline md:py-0">About</Link>
-            <Link href="/privacy" className="py-2.5 hover:underline md:py-0">Privacy</Link>
-            <Link href="/terms" className="py-2.5 hover:underline md:py-0">Terms</Link>
-            <Link href="/refund" className="py-2.5 hover:underline md:py-0">Refunds</Link>
-            <Link href="/verify-certificate" className="py-2.5 hover:underline md:py-0">Verify certificate</Link>
+            <Link href="/about" className="py-2.5 hover:underline lg:py-0">About</Link>
+            <Link href="/privacy" className="py-2.5 hover:underline lg:py-0">Privacy</Link>
+            <Link href="/terms" className="py-2.5 hover:underline lg:py-0">Terms</Link>
+            <Link href="/refund" className="py-2.5 hover:underline lg:py-0">Refunds</Link>
+            <Link href="/verify-certificate" className="py-2.5 hover:underline lg:py-0">Verify certificate</Link>
           </div>
         </div>
       </div>

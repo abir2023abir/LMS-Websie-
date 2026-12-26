@@ -99,7 +99,7 @@ export default function StudentShell({ active, title, children }: { active: Stud
             <Menu className="h-5 w-5" />
           </button>
           <div className="min-w-0 flex-1">
-            <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-amber-700">Student panel</p>
+            <p className="truncate text-[10px] font-bold uppercase tracking-[0.18em] text-amber-700">Student panel</p>
             {/* Keyed so the title is drawn afresh (the language switch rewrites text in place). */}
             <h1 key={title} className="truncate font-display text-xl font-extrabold tracking-tight text-slate-900 sm:text-2xl">{title}</h1>
           </div>
@@ -108,7 +108,7 @@ export default function StudentShell({ active, title, children }: { active: Stud
             <Sparkles className="h-4 w-4 text-[#FACC15]" /> Explore Courses
           </Link>
         </header>
-        <main className="mx-auto w-full max-w-7xl flex-1 space-y-8 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">{children}</main>
+        <main className="mx-auto w-full max-w-7xl flex-1 space-y-8 px-4 pb-20 pt-6 sm:px-6 lg:px-8 lg:pt-8">{children}</main>
       </div>
     </div>
   );

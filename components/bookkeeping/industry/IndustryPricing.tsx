@@ -69,7 +69,7 @@ function CardTop({ theme, name, description, big, small, note }: { theme: Theme;
   const Icon = theme.icon;
   return (
     <>
-      <div className="flex items-center gap-2 sm:gap-3">
+      <div className="flex items-center gap-2 max-[359px]:flex-col max-[359px]:items-start sm:gap-3">
         <span aria-hidden="true" className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg sm:h-12 sm:w-12 sm:rounded-xl ${theme.iconTile}`}><Icon className="h-5 w-5 sm:h-6 sm:w-6" /></span>
         <h3 className="font-display text-[12px] font-extrabold uppercase leading-tight text-[#0F2A57] sm:text-lg">{name}</h3>
       </div>

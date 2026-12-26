@@ -274,7 +274,7 @@ export default function CourseDetailsPage() {
                       <span>What You Will Learn</span>
                     </h3>
 
-                    <div className="grid grid-cols-2 gap-2 sm:gap-4">
+                    <div className="grid grid-cols-2 gap-2 max-[359px]:grid-cols-1 sm:gap-4">
                       {overview.outcomes.map((item, idx) => (
                         <div
                           key={idx}
@@ -288,7 +288,7 @@ export default function CourseDetailsPage() {
                   </div>}
 
                   {/* Prerequisites */}
-                  <div className="grid grid-cols-2 gap-2 pt-4 border-t border-slate-100 text-xs sm:gap-6 sm:text-sm">
+                  <div className="grid grid-cols-2 gap-2 max-[359px]:grid-cols-1 pt-4 border-t border-slate-100 text-xs sm:gap-6 sm:text-sm">
                     {overview.prerequisites.length > 0 && <div className="space-y-2 bg-slate-50 p-3 rounded-2xl border border-slate-200/80 sm:space-y-3 sm:p-6">
                       <h4 className="font-display font-bold text-[#111827] text-sm sm:text-base">Course Prerequisites</h4>
                       <ul className="space-y-2 text-slate-600 list-disc list-inside">

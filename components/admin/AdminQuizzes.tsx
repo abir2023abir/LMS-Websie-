@@ -152,7 +152,7 @@ export default function AdminQuizzes({ courseId, headless = false, command, onIt
               const stat = quiz.id ? stats[quiz.id] : undefined;
               return (
                 <div key={quiz.id} className="flex flex-wrap items-center gap-3 p-4">
-                  <div className="min-w-0 flex-1">
+                  <div className="min-w-0 flex-1 basis-full sm:basis-0">
                     <p className="flex items-center gap-1 truncate text-[11px] font-semibold text-slate-500">{quiz.moduleTitle}<ChevronRight className="h-3 w-3 shrink-0" />{quiz.lessonTitle}</p>
                     <p className="truncate font-bold text-slate-900">{quiz.title}</p>
                     <p className="text-xs text-slate-500">

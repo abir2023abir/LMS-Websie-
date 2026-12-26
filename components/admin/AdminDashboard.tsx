@@ -229,11 +229,11 @@ export default function AdminDashboard({
             <Menu className="h-5 w-5" />
           </button>
           <div className="min-w-0 flex-1">
-            <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-amber-700">{variant === 'instructor' ? 'Instructor panel' : 'Super admin'}</p>
+            <p className="truncate text-[10px] font-bold uppercase tracking-[0.18em] text-amber-700">{variant === 'instructor' ? 'Instructor panel' : 'Super admin'}</p>
             <h1 key={activeTab} className="truncate font-display text-xl font-extrabold tracking-tight text-slate-900 sm:text-2xl">{activeTab}</h1>
           </div>
           {activeTab === 'Courses' && (
-            <div className="hidden w-full max-w-xs items-center gap-2 rounded-full border border-slate-200 bg-slate-50 px-4 py-2 text-xs md:flex">
+            <div className="hidden w-full max-w-xs items-center gap-2 rounded-full border border-slate-200 bg-slate-50 px-4 py-2 text-xs xl:flex">
               <Search className="h-4 w-4 text-slate-400" />
               <input type="text" value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} placeholder="Search courses…" className="w-full bg-transparent text-slate-900 placeholder-slate-400 focus:outline-none" />
             </div>
@@ -250,11 +250,13 @@ export default function AdminDashboard({
             </a>
           )}
           <InboxButton scope="all" />
-          {variant === 'instructor' && <MyPhoto />}
+          {variant === 'instructor' && <div className="hidden sm:block"><MyPhoto /></div>}
         </header>
 
-      <main className="mx-auto max-w-[1400px] px-3 py-5 sm:px-5 lg:px-8 lg:py-8">
+      <main className="mx-auto max-w-[1400px] px-3 pb-20 pt-5 sm:px-5 lg:px-8 lg:pt-8">
         <section className="min-w-0 space-y-8">
+        {/* Phones: the photo buttons do not fit beside the title, so they sit under it. */}
+        {variant === 'instructor' && <div className="rounded-2xl border border-slate-200 bg-white p-3 sm:hidden"><MyPhoto /></div>}
         {storage && storage.ok === false && (
           <div className="flex items-start gap-3 rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-800">
             <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0" />
@@ -276,11 +278,11 @@ export default function AdminDashboard({
             <StatsCards stats={stats} />
 
             {/* Dynamic Revenue & Top Courses Grid */}
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
-              <div className="lg:col-span-8">
+            <div className="grid grid-cols-1 xl:grid-cols-12 gap-8">
+              <div className="xl:col-span-8">
                 <RevenueAreaChart data={stats.monthlyRevenue} />
               </div>
-              <div className="lg:col-span-4">
+              <div className="xl:col-span-4">
                 <TopCoursesList courses={stats.topCourses} />
               </div>
             </div>
@@ -336,6 +338,11 @@ export default function AdminDashboard({
                 </button>
               </div>
             </div>
+
+            <label className="flex items-center gap-2 rounded-full border border-slate-200 bg-slate-50 px-4 py-1.5 text-xs xl:hidden">
+              <Search className="h-4 w-4 shrink-0 text-slate-400" />
+              <input type="text" value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} placeholder="Search courses…" aria-label="Search courses" className="w-full bg-transparent text-slate-900 placeholder-slate-400 focus:outline-none" />
+            </label>
 
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs border-collapse">

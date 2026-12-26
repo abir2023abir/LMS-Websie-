@@ -67,16 +67,16 @@ export function ScheduleList({ items, empty }: { items: ScheduleItem[]; empty: s
       {items.map((item) => {
         const Icon = scheduleIcon[item.kind];
         return (
-          <li key={item.id} className="flex items-start gap-4 rounded-2xl border border-slate-200 p-3.5">
+          <li key={item.id} className="flex flex-wrap items-start gap-x-3 gap-y-2 rounded-2xl border border-slate-200 p-3.5 sm:flex-nowrap sm:gap-4">
             <div className="w-14 shrink-0 text-center">
               <p className="text-[11px] font-extrabold tracking-wide text-slate-500">{dayLabel(item.at)}</p>
               <p className="font-display text-sm font-extrabold text-slate-900">{timeLabel(item.at)}</p>
             </div>
-            <div className="min-w-0 flex-1">
+            <div className="min-w-0 flex-1 basis-3/5 sm:basis-0">
               <p className="flex items-start gap-1.5 text-sm font-bold text-slate-900"><Icon className={`mt-0.5 h-4 w-4 shrink-0 ${item.badge === 'LIVE' ? 'text-rose-600' : 'text-[#A16207]'}`} /><span>{item.title}</span></p>
               <p className="mt-0.5 text-xs text-slate-500">{item.detail}</p>
             </div>
-            <Badge label={item.badge} />
+            <div className="ml-[4.25rem] sm:ml-0"><Badge label={item.badge} /></div>
           </li>
         );
       })}

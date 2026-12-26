@@ -41,7 +41,7 @@ export default function RevenueAreaChart({ data }: RevenueAreaChartProps) {
 
   return (
     <div className="bg-white rounded-3xl shadow-sm border border-slate-100 p-6 space-y-4">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div className="flex flex-col justify-between gap-3 xl:flex-row xl:items-center">
         <div>
           <h3 className="font-display font-bold text-base text-slate-800">
             Real-Time Revenue & Enrollment Analytics
@@ -50,7 +50,7 @@ export default function RevenueAreaChart({ data }: RevenueAreaChartProps) {
             Live totals from course enrollments, learner signups, and confirmed payments
           </p>
         </div>
-        <div className="flex items-center gap-4 text-xs font-semibold">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs font-semibold xl:shrink-0">
           <span className="flex items-center gap-1.5 text-purple-600">
             <span className="w-3 h-1 rounded-full bg-purple-500 inline-block" /> Paid course revenue (৳)
           </span>

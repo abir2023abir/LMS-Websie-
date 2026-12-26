@@ -385,7 +385,7 @@ export default function StudentLearnPage() {
         </header>
 
         {/* ── 2-COLUMN MAIN CLASSROOM LAYOUT ── */}
-        <main className="max-w-[1600px] mx-auto w-full flex-1 grid grid-cols-1 lg:grid-cols-12 gap-6 p-4 sm:p-6 items-start">
+        <main className="max-w-[1600px] mx-auto w-full flex-1 grid grid-cols-1 lg:grid-cols-12 gap-6 p-4 pb-20 sm:p-6 sm:pb-20 items-start">
           {/* ═════════════════════════════════════════════════════════
               LEFT COLUMN (68% width): Video Player & Interactive Tabs
              ═════════════════════════════════════════════════════════ */}

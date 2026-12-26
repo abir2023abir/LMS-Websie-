@@ -46,12 +46,12 @@ export default function AdminCertificates() {
 
   return (
     <section className="space-y-4 rounded-3xl border border-slate-100 bg-white p-6 shadow-sm">
-      <div className="flex items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-3 sm:flex-nowrap">
         <div>
           <h2 className="font-display text-xl font-extrabold">Certificates ({rows.length})</h2>
           <p className="text-xs text-slate-500">Issues a print-ready PDF with the student, course, hours, instructor, certificate ID, signatures, and a verification link.</p>
         </div>
-        <button type="button" onClick={() => { setDraft(empty); setNote(''); setOpen(true); }} className="rounded-full bg-[#FACC15] px-4 py-2 text-xs font-bold text-[#111827]">Issue certificate</button>
+        <button type="button" onClick={() => { setDraft(empty); setNote(''); setOpen(true); }} className="shrink-0 whitespace-nowrap rounded-full bg-[#FACC15] px-4 py-2 text-xs font-bold text-[#111827]">Issue certificate</button>
       </div>
       {rows.length === 0 ? <p className="text-sm text-slate-500">No certificates yet.</p> : (
         <table className="w-full text-left text-xs">

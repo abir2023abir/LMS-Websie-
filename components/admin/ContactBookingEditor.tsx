@@ -105,7 +105,8 @@ export default function ContactBookingEditor() {
         </details>
       ))}
 
-      <div className="sticky bottom-3 flex justify-end">
+      {/* Sits above the language switch in the corner. */}
+      <div className="sticky bottom-16 flex justify-end">
         <button type="button" onClick={save} disabled={saving} className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-[#111827] px-5 py-2.5 text-sm font-semibold text-white shadow-lg disabled:opacity-60"><Save size={16} /> {saving ? 'Saving…' : 'Save Contact & Booking'}</button>
       </div>
     </div>

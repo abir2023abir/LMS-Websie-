@@ -296,7 +296,7 @@ export default function InstructorAccess() {
 
       {/* Save bar */}
       {changed.length > 0 && (
-        <div className="sticky bottom-4 z-30 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-[#111827] px-5 py-3 text-white shadow-xl">
+        <div className="sticky bottom-16 z-30 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-[#111827] px-5 py-3 text-white shadow-xl">
           <p className="text-sm">
             <span className="font-bold text-[#FACC15]">{changed.length}</span> instructor{changed.length === 1 ? '' : 's'} with unsaved changes
           </p>

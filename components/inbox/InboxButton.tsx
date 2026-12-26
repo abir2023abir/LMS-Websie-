@@ -44,7 +44,7 @@ export default function InboxButton({ scope, onDark = false }: { scope: Scope; o
           refresh();
           setOpen(true);
         }}
-        className={`relative w-10 h-10 rounded-full flex items-center justify-center border ${
+        className={`relative w-10 h-10 shrink-0 rounded-full flex items-center justify-center border ${
           onDark
             ? 'bg-white/10 hover:bg-white/20 text-white border-white/10'
             : 'bg-[#111827] text-[#FACC15] border-black/10'

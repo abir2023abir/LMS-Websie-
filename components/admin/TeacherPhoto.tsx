@@ -69,7 +69,7 @@ export default function TeacherPhoto({
 
   const showPicture = shown && !failed;
   return (
-    <div className="flex items-center gap-2">
+    <div className="flex min-w-0 flex-wrap items-center gap-2 sm:flex-nowrap">
       <span
         className="flex shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#FACC15] font-extrabold text-[#111827]"
         style={{ width: size, height: size }}

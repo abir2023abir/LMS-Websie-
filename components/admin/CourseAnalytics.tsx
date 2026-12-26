@@ -126,8 +126,8 @@ export default function CourseAnalytics() {
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2 className="font-display text-xl font-extrabold">Course analytics</h2>
-          <p className="mt-1 flex items-center gap-2 text-sm text-slate-500">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-bold text-emerald-700">
+          <p className="mt-1 flex flex-wrap items-center gap-2 text-sm text-slate-500 lg:flex-nowrap">
+            <span className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-bold text-emerald-700">
               <span className="h-2 w-2 animate-pulse rounded-full bg-emerald-500" />
               Live{updatedAt ? ` · ${Math.max(0, Math.round((now - updatedAt) / 1000))}s ago` : ''}
             </span>

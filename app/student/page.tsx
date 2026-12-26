@@ -144,7 +144,7 @@ function StudentDashboard() {
             {part.key === 'certificates' && <p className="text-sm text-slate-600">Courses you finished. Open a certificate to download or print it.</p>}
             <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
               {/* Tabs */}
-              <div className={`${part.key === 'certificates' ? 'hidden' : 'flex'} items-center gap-2 bg-white border border-slate-200/80 p-1.5 rounded-2xl shadow-sm overflow-x-auto scrollbar-none`}>
+              <div className={`${part.key === 'certificates' ? 'hidden' : 'flex'} max-w-full items-center gap-1 bg-white border border-slate-200/80 p-1.5 sm:gap-2 rounded-2xl shadow-sm overflow-x-auto scrollbar-none`}>
                 {[
                   { key: 'all', label: `All (${enrolledCourses.length})` },
                   { key: 'in_progress', label: `In Progress (${inProgressCount})` },
@@ -153,7 +153,7 @@ function StudentDashboard() {
                   <button
                     key={key}
                     onClick={() => setActiveTab(key as any)}
-                    className={`px-4 py-2 rounded-xl text-xs font-bold transition-all whitespace-nowrap ${
+                    className={`px-2.5 py-2 rounded-xl text-xs font-bold transition-all whitespace-nowrap sm:px-4 ${
                       activeTab === key
                         ? 'bg-[#FACC15] text-[#111827] shadow-sm'
                         : 'text-slate-600 hover:text-[#111827]'

@@ -43,7 +43,7 @@ export default async function ServiceSection() {
             <li key={index}>
               <Link
                 href={link}
-                className="flex min-h-14 items-center justify-center gap-2 rounded-2xl border border-slate-200 bg-white px-2 py-2.5 font-display text-sm sm:min-h-16 sm:gap-3 sm:px-4 sm:py-4 sm:text-base font-extrabold text-[#111827] shadow-[0_16px_36px_-24px_rgba(17,24,39,0.35)] transition hover:-translate-y-1 hover:border-[#FACC15]"
+                className="flex min-h-14 items-center justify-center gap-2 rounded-2xl border border-slate-200 bg-white px-2 py-2.5 font-display text-sm max-[319px]:flex-col max-[319px]:gap-1 sm:min-h-16 sm:gap-3 sm:px-4 sm:py-4 sm:text-base font-extrabold text-[#111827] shadow-[0_16px_36px_-24px_rgba(17,24,39,0.35)] transition hover:-translate-y-1 hover:border-[#FACC15]"
               >
                 <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#111827] text-[#FACC15]">
                   <Icon className="h-5 w-5" aria-hidden="true" />

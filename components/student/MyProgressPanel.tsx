@@ -55,7 +55,7 @@ export default function MyProgressPanel() {
       </div>
 
       {/* Per course */}
-      <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+      <div className="grid grid-cols-1 gap-3 xl:grid-cols-2">
         {data.courses.map((course) => (
           <div key={course.courseId} className="flex flex-wrap items-center gap-4 rounded-3xl border border-slate-200 bg-white p-4 shadow-sm sm:flex-nowrap">
             <Ring percent={course.percent} />

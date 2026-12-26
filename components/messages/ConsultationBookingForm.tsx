@@ -111,7 +111,7 @@ export default function ConsultationBookingForm({ initialService = '', initialBi
               if (!day) return <span key={`empty-${index}`} />;
               const key = calendarKey(day);
               const disabled = day < today || !isWeekday(day) || day > new Date(today.getFullYear(), today.getMonth(), today.getDate() + 45);
-              return <button key={key} type="button" disabled={disabled} aria-pressed={selectedDate === key} onClick={() => { setSelectedDate(key); setSelectedTime(''); }} className={`mx-auto flex h-9 w-9 items-center justify-center rounded-full text-sm transition ${selectedDate === key ? 'bg-white font-bold text-[#0f5dbb]' : disabled ? 'cursor-not-allowed text-blue-200/40' : 'text-white hover:bg-white/20'}`}>{day.getDate()}</button>;
+              return <button key={key} type="button" disabled={disabled} aria-pressed={selectedDate === key} onClick={() => { setSelectedDate(key); setSelectedTime(''); }} className={`mx-auto flex h-9 w-full max-w-9 items-center justify-center rounded-full text-sm transition ${selectedDate === key ? 'bg-white font-bold text-[#0f5dbb]' : disabled ? 'cursor-not-allowed text-blue-200/40' : 'text-white hover:bg-white/20'}`}>{day.getDate()}</button>;
             })}</div>
             <div className="mt-3 space-y-2 border-t border-white/15 pt-3 text-xs text-blue-100 sm:mt-6 sm:pt-4"><div className="flex items-center gap-2"><MapPin size={15} /> {content.location}</div><div className="flex items-center gap-2"><Clock3 size={15} /> {content.timezone}</div></div>
           </div>
