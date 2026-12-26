@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { getBookkeepingContent } from '@/lib/bookkeeping-content';
+import { getHero } from '@/lib/heroes';
 import BookkeepingPageClient from '@/components/landing/BookkeepingPageClient';
 
 export const dynamic = 'force-dynamic';
@@ -10,5 +11,6 @@ export const metadata: Metadata = {
 };
 
 export default async function BookkeepingPage() {
-  return <BookkeepingPageClient content={await getBookkeepingContent()} />;
+  const [content, hero] = await Promise.all([getBookkeepingContent(), getHero('bookkeeping')]);
+  return <BookkeepingPageClient content={content} hero={hero} />;
 }

@@ -7,7 +7,7 @@ const content: IndustryContent = {
   summary: 'Track counter sales, commercial accounts, supplies, utilities, equipment, and staff costs in one clear monthly bookkeeping workflow.',
   hero: {
     eyebrow: 'BOOKKEEPING FOR DRY CLEANERS & LAUNDRY BUSINESSES',
-    title: 'Bookkeeping for Dry Cleaners and Laundry Businesses.',
+    title: 'Bookkeeping for Dry Cleaners & Laundry Businesses.',
     description: 'Track counter sales, commercial accounts, supplies, utilities, equipment, and staff costs in one clear monthly bookkeeping workflow.',
     bullets: [
       'Reconcile POS, cash, and card deposits',

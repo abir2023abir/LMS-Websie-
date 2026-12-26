@@ -388,6 +388,15 @@ export default function BookkeepingPageEditor() {
   return (
     <div className="space-y-8" key={version}>
       <section className={boxClass}>
+        <div>
+          <h4 className="font-semibold text-slate-900">Section 2: accounting standards</h4>
+          <p className="mt-1 text-sm text-slate-500">Shown a few at a time under the hero, fading from one group to the next. The hero itself is edited in Settings → Website content → Hero sections.</p>
+        </div>
+        <Lines title="Standards" value={content.standards.items} onChange={(items) => change((current) => ({ ...current, standards: { ...current.standards, items } }))} />
+        <Text title="Line under the standards" value={content.standards.note} onChange={(note) => change((current) => ({ ...current, standards: { ...current.standards, note } }))} area={2} maxLength={300} />
+      </section>
+
+      <section className={boxClass}>
         <h4 className="font-semibold text-slate-900">Service tabs on the Bookkeeping page</h4>
         <Text title="Line above the tabs" value={content.selectorHint} onChange={(selectorHint) => change((current) => ({ ...current, selectorHint }))} maxLength={200} />
         <div className="space-y-2">

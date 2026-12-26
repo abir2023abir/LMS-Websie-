@@ -4,7 +4,7 @@ const bn: Record<string, string> = {
   'Track counter sales, commercial accounts, supplies, utilities, equipment, and staff costs in one clear monthly bookkeeping workflow.': 'কাউন্টারের বিক্রি, কমার্শিয়াল অ্যাকাউন্ট, মালামাল, ইউটিলিটি, যন্ত্রপাতি ও কর্মীদের খরচের হিসাব রাখুন একটি পরিষ্কার মাসিক বুককিপিং পদ্ধতিতে।',
 
   'BOOKKEEPING FOR DRY CLEANERS & LAUNDRY BUSINESSES': 'ড্রাই ক্লিনার ও লন্ড্রি ব্যবসার জন্য বুককিপিং',
-  'Bookkeeping for Dry Cleaners and Laundry Businesses.': 'ড্রাই ক্লিনার ও লন্ড্রি ব্যবসার জন্য বুককিপিং।',
+  'Bookkeeping for Dry Cleaners & Laundry Businesses.': 'ড্রাই ক্লিনার ও লন্ড্রি ব্যবসার জন্য বুককিপিং।',
   'Reconcile POS, cash, and card deposits': 'POS, নগদ ও কার্ডের জমা মিলিয়ে দেখা',
   'Track cleaning supplies, utilities, and equipment costs': 'পরিষ্কারের মালামাল, ইউটিলিটি ও যন্ত্রপাতির খরচের হিসাব রাখা',
   'Separate walk-in sales from recurring commercial accounts': 'সরাসরি আসা কাস্টমারের বিক্রি আর নিয়মিত কমার্শিয়াল অ্যাকাউন্টের হিসাব আলাদা রাখা',

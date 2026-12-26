@@ -7,7 +7,7 @@ const content: IndustryContent = {
   summary: 'Understand your sales, inventory, product costs, marketplace fees, and operating expenses with organized e-commerce bookkeeping.',
   hero: {
     eyebrow: 'BOOKKEEPING FOR E-COMMERCE & ONLINE BUSINESSES',
-    title: 'Know Where Your Online Business Stands Financially.',
+    title: 'Know Where Your Online Business Really Stands.',
     description: 'Understand your sales, inventory, product costs, marketplace fees, and operating expenses with organized e-commerce bookkeeping.',
     bullets: [
       'Online sales and revenue tracking',

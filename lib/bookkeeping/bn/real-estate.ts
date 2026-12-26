@@ -3,7 +3,7 @@ const bn: Record<string, string> = {
   'Real Estate & Construction': 'রিয়েল এস্টেট ও কনস্ট্রাকশন',
   'Understand your project costs, property income, commissions, contractor payments, and operating expenses with organized bookkeeping.': 'গোছানো বুককিপিংয়ের মাধ্যমে প্রজেক্টের খরচ, প্রপার্টি থেকে আয়, কমিশন, কন্ট্রাক্টর পেমেন্ট এবং ব্যবসা চালানোর খরচ পরিষ্কারভাবে বুঝুন।',
   'BOOKKEEPING FOR REAL ESTATE & CONSTRUCTION BUSINESSES': 'রিয়েল এস্টেট ও কনস্ট্রাকশন ব্যবসার জন্য বুককিপিং',
-  'Know Where Your Property or Construction Business Stands Financially.': 'আপনার প্রপার্টি বা কনস্ট্রাকশন ব্যবসার আর্থিক অবস্থা পরিষ্কারভাবে জানুন।',
+  'Know Where Your Property Business Really Stands.': 'আপনার প্রপার্টি ব্যবসা আসলে কোথায় দাঁড়িয়ে আছে, তা জানুন।',
   'Property income and expense tracking': 'প্রপার্টির আয় ও খরচের হিসাব রাখা',
   'Project cost and job tracking': 'প্রজেক্ট ও কাজভিত্তিক খরচের হিসাব রাখা',
   'Commission and payment records': 'কমিশন ও পেমেন্টের রেকর্ড',

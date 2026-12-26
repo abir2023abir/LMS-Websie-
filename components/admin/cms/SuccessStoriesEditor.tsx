@@ -4,6 +4,8 @@ import { useState, useEffect } from 'react';
 import { toast } from 'sonner';
 import { Plus, Trash2, Pencil, ArrowUp, ArrowDown } from 'lucide-react';
 import AdminModal from '../AdminModal';
+import { UploadButton } from './CmsFields';
+import { fitPicture } from '@/lib/picture-client';
 import type { SuccessStory } from '@/lib/cms-db';
 
 export default function SuccessStoriesEditor() {
@@ -16,6 +18,7 @@ export default function SuccessStoriesEditor() {
     description: '',
     caption: '',
     videoUrl: '',
+    imageUrl: '',
     page: 'home' as 'home' | 'bookkeeping',
   });
 
@@ -38,30 +41,22 @@ export default function SuccessStoriesEditor() {
   };
 
   const handleSave = async () => {
+    if (!formData.headline.trim()) { toast.error('Write a headline.'); return; }
     try {
-      if (editingStory?.id) {
-        await fetch('/api/admin/cms/success-stories', {
-          method: 'PUT',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ id: editingStory.id, ...formData }),
-        });
-        toast.success('Story updated successfully!');
-      } else {
-        const order = stories.length + 1;
-        await fetch('/api/admin/cms/success-stories', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ ...formData, order }),
-        });
-        toast.success('Story created successfully!');
-      }
+      const response = await fetch('/api/admin/cms/success-stories', {
+        method: editingStory?.id ? 'PUT' : 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(editingStory?.id ? { id: editingStory.id, ...formData } : { ...formData, order: Math.max(0, ...stories.map((story) => story.order || 0)) + 1 }),
+      });
+      const result = await response.json().catch(() => null);
+      if (!response.ok || !result?.success) throw new Error(result?.error || 'Failed to save story');
+      toast.success(editingStory?.id ? 'Story updated.' : 'Story added.');
       setIsModalOpen(false);
       setEditingStory(null);
-      setFormData({ headline: '', description: '', caption: '', videoUrl: '', page: 'home' });
+      setFormData({ headline: '', description: '', caption: '', videoUrl: '', imageUrl: '', page: 'home' });
       fetchStories();
     } catch (error) {
-      console.error('Error saving story:', error);
-      toast.error('Failed to save story');
+      toast.error(error instanceof Error ? error.message : 'Failed to save story');
     }
   };
 
@@ -86,6 +81,7 @@ export default function SuccessStoriesEditor() {
       description: story.description,
       caption: story.caption,
       videoUrl: story.videoUrl || '',
+      imageUrl: story.imageUrl || '',
       page: story.page === 'bookkeeping' ? 'bookkeeping' : 'home',
     });
     setIsModalOpen(true);
@@ -125,11 +121,11 @@ export default function SuccessStoriesEditor() {
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
-        <p className="text-sm text-slate-600">{stories.length ? `${stories.length} stor${stories.length === 1 ? 'y' : 'ies'} on the home page.` : 'Add a real learner story to show this section on the home page.'}</p>
+        <p className="text-sm text-slate-600">{stories.length ? `${stories.length} video${stories.length === 1 ? '' : 's'} or stories saved.` : 'Add a real learner story or a business video.'}</p>
         <button
           onClick={() => {
             setEditingStory(null);
-            setFormData({ headline: '', description: '', caption: '', videoUrl: '', page: 'home' });
+            setFormData({ headline: '', description: '', caption: '', videoUrl: '', imageUrl: '', page: 'home' });
             setIsModalOpen(true);
           }}
           className="flex shrink-0 items-center gap-1.5 rounded-xl bg-[#111827] px-4 py-2 text-sm font-bold text-white hover:bg-slate-800"
@@ -140,7 +136,7 @@ export default function SuccessStoriesEditor() {
       </div>
 
       {stories.length === 0 && (
-        <div className="rounded-2xl border border-dashed border-slate-200 py-12 text-center text-sm text-slate-500">No stories yet. The section is hidden on the home page until you add one.</div>
+        <div className="rounded-2xl border border-dashed border-slate-200 py-12 text-center text-sm text-slate-500">Nothing here yet. Each part is hidden on the site (or shows labelled samples during review) until you add one.</div>
       )}
       <div className="space-y-3">
         {stories.map((story, index) => (
@@ -210,7 +206,7 @@ export default function SuccessStoriesEditor() {
           onClose={() => {
             setIsModalOpen(false);
             setEditingStory(null);
-            setFormData({ headline: '', description: '', caption: '', videoUrl: '', page: 'home' });
+            setFormData({ headline: '', description: '', caption: '', videoUrl: '', imageUrl: '', page: 'home' });
           }}
         >
           <div className="space-y-4">
@@ -254,7 +250,7 @@ export default function SuccessStoriesEditor() {
               <p className="text-xs text-slate-500">On the bookkeeping page the Caption is shown as the topic, e.g. BUSINESS FINANCE.</p>
             </div>
             <div className="space-y-2">
-              <label className="block text-xs font-bold text-slate-500 uppercase">Video link (YouTube)</label>
+              <label className="block text-xs font-bold text-slate-500 uppercase">Video link (YouTube, or an MP4/WebM file)</label>
               <input
                 type="url"
                 value={formData.videoUrl}
@@ -262,14 +258,24 @@ export default function SuccessStoriesEditor() {
                 placeholder="https://www.youtube.com/watch?v=…"
                 className="w-full px-4 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#FACC15]"
               />
-              <p className="text-xs text-slate-500">The story card plays this video. Leave it empty to show the headline instead.</p>
+              <p className="text-xs text-slate-500">The card plays this video. Without a link it shows the cover or the headline.</p>
+            </div>
+            <div className="space-y-2">
+              <p className="block text-xs font-bold text-slate-500 uppercase">Cover picture</p>
+              <div className="flex flex-wrap items-center gap-3">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                {formData.imageUrl && <img src={formData.imageUrl} alt="Cover preview" className="aspect-video w-36 rounded-lg border border-slate-200 object-cover" />}
+                <UploadButton onFile={async (file) => { const imageUrl = await fitPicture(file, 960, 960); setFormData((current) => ({ ...current, imageUrl })); }}>Upload cover</UploadButton>
+                {formData.imageUrl && <button type="button" onClick={() => setFormData({ ...formData, imageUrl: '' })} className="min-h-10 text-xs font-bold text-slate-600 underline">Remove cover</button>}
+              </div>
+              <p className="text-xs text-slate-500">Empty uses the YouTube cover.</p>
             </div>
             <div className="flex justify-end gap-3 pt-4">
               <button
                 onClick={() => {
                   setIsModalOpen(false);
                   setEditingStory(null);
-                  setFormData({ headline: '', description: '', caption: '', videoUrl: '', page: 'home' });
+                  setFormData({ headline: '', description: '', caption: '', videoUrl: '', imageUrl: '', page: 'home' });
                 }}
                 className="px-4 py-2 border border-slate-300 rounded-lg text-sm font-medium text-slate-700 hover:bg-slate-50 transition-colors"
               >

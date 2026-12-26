@@ -4,7 +4,7 @@ const bn: Record<string, string> = {
   'Keep your business income, expenses, customer payments, supplier bills, payroll records, and operating costs organized with flexible bookkeeping support.': 'প্রয়োজন অনুযায়ী বুককিপিং সহায়তায় আপনার ব্যবসার আয়, ব্যয়, ক্রেতার পেমেন্ট, সরবরাহকারীর বিল, বেতনের রেকর্ড ও পরিচালন খরচ গুছিয়ে রাখুন।',
 
   // Hero
-  'Understand Your Business’s Financial Position With Confidence.': 'আত্মবিশ্বাসের সাথে আপনার ব্যবসার আর্থিক অবস্থা বুঝুন।',
+  'Understand Your Business Finances With Confidence.': 'আত্মবিশ্বাসের সাথে আপনার ব্যবসার আর্থিক অবস্থা বুঝুন।',
   'Organize income and expense records': 'আয় ও ব্যয়ের রেকর্ড গুছিয়ে রাখা',
   'Track customer payments, supplier costs, and bills': 'ক্রেতার পেমেন্ট, সরবরাহকারীর খরচ ও বিলের হিসাব রাখা',
   'Maintain clear financial reports and records': 'পরিষ্কার আর্থিক রিপোর্ট ও রেকর্ড রাখা',

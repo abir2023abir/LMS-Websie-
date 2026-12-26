@@ -4,6 +4,7 @@ import IndustryPage from '@/components/bookkeeping/IndustryPage';
 import { getBookkeepingContent } from '@/lib/bookkeeping-content';
 import { activeServices } from '@/lib/bookkeeping-types';
 import { getIndustry } from '@/lib/bookkeeping/industries';
+import { getHero } from '@/lib/heroes';
 import { chosenSector } from '@/lib/bookkeeping/shared';
 
 export const dynamic = 'force-dynamic';
@@ -34,5 +35,5 @@ export default async function BookkeepingIndustryPage(props: Props) {
   // The service chosen with "Read More" travels in the address.
   const service = activeServices(content).find((item) => item.slug === searchParams?.service);
   const sector = chosenSector(searchParams?.sector, industry.slug, content.extraIndustries);
-  return <IndustryPage industry={industry} content={content} service={service} sector={sector} />;
+  return <IndustryPage industry={industry} hero={await getHero(industry.slug)} content={content} service={service} sector={sector} />;
 }

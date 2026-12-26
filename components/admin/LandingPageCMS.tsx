@@ -2,10 +2,12 @@
 
 import { useState } from 'react';
 import {
-  BarChart3, BookOpen, CalendarDays, CalendarClock, ExternalLink, Home, Inbox, Info, MessageSquareQuote, Trophy, type LucideIcon,
+  BarChart3, BookOpen, Briefcase, CalendarDays, CalendarClock, ExternalLink, FlaskConical, Home, Inbox, Info, MessageSquareQuote, Trophy, type LucideIcon,
 } from 'lucide-react';
 import OrientationProgrammesManager from './OrientationProgrammesManager';
-import HeroEditor from './cms/HeroEditor';
+import HeroesEditor from './cms/HeroesEditor';
+import ServiceSectionEditor from './cms/ServiceSectionEditor';
+import SampleContentSwitch from './cms/SampleContentSwitch';
 import AboutEditor from './cms/AboutEditor';
 import SuccessStoriesEditor from './cms/SuccessStoriesEditor';
 import BlogEditor from './cms/BlogEditor';
@@ -18,11 +20,18 @@ type Section = { id: string; name: string; icon: LucideIcon; description: string
 
 const groups: { label: string; sections: Section[] }[] = [
   {
+    label: 'All pages',
+    sections: [
+      { id: 'hero', name: 'Hero sections', icon: Home, description: 'The top of every page: title, text, buttons, links and picture.' },
+      { id: 'samples', name: 'Sample content', icon: FlaskConical, description: 'Fills empty parts with labelled samples while the site is being reviewed.' },
+    ],
+  },
+  {
     label: 'Home page',
     sections: [
-      { id: 'hero', name: 'Hero', icon: Home, description: 'The first screen visitors see: headline, text, buttons and picture.', preview: '/' },
       { id: 'about', name: 'About', icon: Info, description: 'The "A Better Learning Journey" section with its four cards.', preview: '/' },
-      { id: 'stories', name: 'Success Stories', icon: Trophy, description: 'Learner story videos. The section stays hidden until you add one.', preview: '/' },
+      { id: 'services', name: 'Services', icon: Briefcase, description: 'Title, description, picture and the list of services.', preview: '/#services' },
+      { id: 'stories', name: 'Videos & Stories', icon: Trophy, description: 'Success Stories (home page) and Business Insights videos (bookkeeping page).', preview: '/' },
       { id: 'reviews', name: 'Reviews', icon: MessageSquareQuote, description: 'Verified learner reviews for "Student Reviews". The section stays hidden until you publish one.', preview: '/' },
     ],
   },
@@ -47,7 +56,7 @@ const allSections = groups.flatMap((group) => group.sections);
 const ownTabSections: Record<'program' | 'bookkeeping' | 'blog', Section> = {
   program: { id: 'orientation', name: 'Program', icon: CalendarDays, description: 'Orientation sessions and workshops. Shown only when one is scheduled.', preview: '/' },
   bookkeeping: { id: 'bookkeeping', name: 'Bookkeeping', icon: BarChart3, description: 'Bookkeeping services, industries, plans, prices and SEO.', preview: '/bookkeeping' },
-  blog: { id: 'blog', name: 'Blog', icon: BookOpen, description: 'Articles for "Latest from LMS" on the home page. The two newest are shown.', preview: '/' },
+  blog: { id: 'blog', name: 'Blog', icon: BookOpen, description: 'Articles for "Latest from LMS" on the home and bookkeeping pages. The 20 newest are shown.', preview: '/' },
 };
 
 /** One website section as a full admin page: Program, Bookkeeping or Blog. */
@@ -138,7 +147,9 @@ export default function LandingPageCMS() {
           )}
         </header>
         <div className="p-5 sm:p-6">
-          {activeSection === 'hero' && <HeroEditor />}
+          {activeSection === 'hero' && <HeroesEditor />}
+          {activeSection === 'samples' && <SampleContentSwitch />}
+          {activeSection === 'services' && <ServiceSectionEditor />}
           {activeSection === 'about' && <AboutEditor />}
           {activeSection === 'stories' && <SuccessStoriesEditor />}
           {activeSection === 'reviews' && <ReviewsEditor />}

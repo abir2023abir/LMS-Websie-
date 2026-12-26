@@ -70,6 +70,11 @@ export async function kvGet<T>(key: string, fallback: T): Promise<T> {
   return copy((value ?? fallback) as T);
 }
 
+/** One read straight from the store, leaving nothing in memory. For large records such as pictures. */
+export async function kvReadOnce<T>(key: string): Promise<T | null> {
+  return useSupabase ? readRemote<T | null>(key, null) : readFile<T | null>(key, null);
+}
+
 export async function kvSet<T>(key: string, value: T): Promise<void> {
   if (!useSupabase) {
     writeFile(key, value);
@@ -81,7 +86,7 @@ export async function kvSet<T>(key: string, value: T): Promise<void> {
     });
     if (!res.ok) throw new Error(`Could not save "${key}" (status ${res.status}). Run supabase/app_kv.sql first.`);
   }
-  cache.set(key, { at: Date.now(), value: copy(value) });
+  if (!key.startsWith('media-')) cache.set(key, { at: Date.now(), value: copy(value) });
 }
 
 /**

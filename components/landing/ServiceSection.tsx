@@ -1,55 +1,48 @@
-import Image from 'next/image';
 import Link from 'next/link';
-import { ArrowRight, BookOpenCheck, Calculator, ReceiptText, WalletCards, type LucideIcon } from 'lucide-react';
+import { ArrowRight, BarChart3, BookOpenCheck, Calculator, ReceiptText, Users, WalletCards, type LucideIcon } from 'lucide-react';
+import { getServiceSection } from '@/lib/service-section-store';
+import type { ServiceTileIcon } from '@/lib/service-section';
 
-const services: { name: string; icon: LucideIcon }[] = [
-  { name: 'Bookkeeping', icon: BookOpenCheck },
-  { name: 'Tax', icon: ReceiptText },
-  { name: 'Accounting', icon: Calculator },
-  { name: 'Payroll', icon: WalletCards },
-];
+const icons: Record<ServiceTileIcon, LucideIcon> = { book: BookOpenCheck, receipt: ReceiptText, calculator: Calculator, wallet: WalletCards, chart: BarChart3, people: Users };
 
-export default function ServiceSection() {
+/** Services part of the home page. Edited in Admin → Landing Page CMS → Services. */
+export default async function ServiceSection() {
+  const section = await getServiceSection();
   return (
     <section id="services" className="bg-[#FEFCE8] py-10 text-[#111827] sm:py-24">
       <div className="mx-auto max-w-6xl space-y-5 px-4 sm:space-y-10 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 items-center gap-5 sm:gap-8 lg:grid-cols-2 lg:gap-12">
           <div className="relative aspect-[2/1] overflow-hidden sm:aspect-[4/3] rounded-3xl border border-slate-200 bg-slate-100 shadow-[0_16px_36px_-24px_rgba(17,24,39,0.35)]">
-            <Image
-              src="https://images.unsplash.com/photo-1554224155-6726b3ff858f?w=900&h=700&fit=crop"
-              alt="Accounts, a calculator and financial paperwork on a desk"
-              fill
-              className="object-cover"
-              sizes="(max-width: 1024px) 100vw, 50vw"
-            />
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={section.imageUrl} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover" />
           </div>
 
           <div className="space-y-3 sm:space-y-5">
-            <h2 className="font-display text-2xl font-extrabold leading-tight tracking-tight sm:text-4xl lg:text-5xl">
-              Your Business Finance, Managed by Experts.
+            <h2 className="font-display text-2xl font-extrabold leading-tight tracking-tight sm:text-4xl">
+              {section.title}
             </h2>
             <p className="text-[13px] leading-relaxed text-slate-600 sm:text-base">
-              Get professional consultancy services — in one place. Simplify your business finances with expert guidance and reliable solutions.
+              {section.description}
             </p>
-            <div className="flex pt-1">
+            {section.buttonText && <div className="flex pt-1">
               <Link
-                href="/bookkeeping"
+                href={section.buttonLink}
                 className="group inline-flex min-h-12 items-center gap-4 rounded-full bg-[#FACC15] py-1.5 pl-7 pr-1.5 text-base font-extrabold text-[#111827] shadow-lg shadow-[#FACC15]/30 transition-colors hover:bg-[#EAB308] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#111827]/30"
               >
-                <span>Explore</span>
+                <span>{section.buttonText}</span>
                 <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#111827]" aria-hidden="true">
                   <ArrowRight className="h-5 w-5 text-[#FACC15] transition-transform group-hover:translate-x-0.5" />
                 </span>
               </Link>
-            </div>
+            </div>}
           </div>
         </div>
 
         <ul className="grid grid-cols-2 gap-2.5 sm:gap-4 lg:grid-cols-4">
-          {services.map(({ name, icon: Icon }) => (
-            <li key={name}>
+          {section.tiles.map(({ name, icon, link }, index) => { const Icon = icons[icon] || BookOpenCheck; return (
+            <li key={index}>
               <Link
-                href="/bookkeeping"
+                href={link}
                 className="flex min-h-14 items-center justify-center gap-2 rounded-2xl border border-slate-200 bg-white px-2 py-2.5 font-display text-sm sm:min-h-16 sm:gap-3 sm:px-4 sm:py-4 sm:text-base font-extrabold text-[#111827] shadow-[0_16px_36px_-24px_rgba(17,24,39,0.35)] transition hover:-translate-y-1 hover:border-[#FACC15]"
               >
                 <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#111827] text-[#FACC15]">
@@ -58,11 +51,11 @@ export default function ServiceSection() {
                 {name}
               </Link>
             </li>
-          ))}
+          ); })}
         </ul>
 
         <p className="mx-auto max-w-3xl text-center text-sm font-medium leading-relaxed text-slate-600 sm:text-base">
-          From daily bookkeeping to financial planning, get the professional business support your business needs to grow.
+          {section.closing}
         </p>
       </div>
     </section>

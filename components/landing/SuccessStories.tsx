@@ -1,14 +1,18 @@
 import { ChevronsRight } from 'lucide-react';
 import SuccessStoryGrid from './SuccessStoryGrid';
+import FadeOnView from '@/components/ui/FadeOnView';
 import { getSuccessStories } from '@/lib/cms-db';
+import { sampleStories } from '@/lib/sample-content';
 
 export default async function SuccessStories() {
-  const stories = (await getSuccessStories()).filter((story) => (story.page || 'home') === 'home');
+  const saved = (await getSuccessStories()).filter((story) => (story.page || 'home') === 'home');
+  const samples = saved.length ? [] : await sampleStories('home');
+  const stories = saved.length ? saved : samples;
   // Client rule: a part with no data is not shown; it appears as soon as the admin adds a story.
   if (stories.length === 0) return null;
   return (
     <section className="bg-white py-10 sm:py-24 text-[#111827]">
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6 sm:space-y-12">
+      <FadeOnView className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6 sm:space-y-12">
         {/* ── Section Header ── */}
         <div className="mx-auto max-w-4xl space-y-3 text-center sm:space-y-4">
           {/* Real Learning Journeys Badge */}
@@ -38,9 +42,11 @@ export default async function SuccessStories() {
             description: /sample text for layout preview/i.test(story.description || '') ? '' : story.description,
             caption: /\[sample\]/i.test(story.caption || '') ? 'Story' : story.caption,
             videoUrl: story.videoUrl,
+            imageUrl: story.imageUrl,
+            sample: samples.length > 0,
           }))}
         />
-      </div>
+      </FadeOnView>
     </section>
   );
 }

@@ -6,7 +6,7 @@ const content: IndustryContent = {
   name: 'Other Industries',
   summary: 'Keep your business income, expenses, customer payments, supplier bills, payroll records, and operating costs organized with flexible bookkeeping support.',
   hero: {
-    title: 'Understand Your Business’s Financial Position With Confidence.',
+    title: 'Understand Your Business Finances With Confidence.',
     description: 'Keep your business income, expenses, customer payments, supplier bills, payroll records, and operating costs organized with flexible bookkeeping support.',
     bullets: [
       'Organize income and expense records',

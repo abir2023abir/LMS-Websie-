@@ -5,7 +5,7 @@ const bn: Record<string, string> = {
 
   // Hero
   'BOOKKEEPING FOR CREATIVE & SOCIAL IMPACT ORGANIZATIONS': 'ক্রিয়েটিভ ও সামাজিক উন্নয়নমূলক প্রতিষ্ঠানের জন্য বুককিপিং',
-  'Understand Your Organization’s Financial Position With Confidence.': 'আপনার প্রতিষ্ঠানের আর্থিক অবস্থা আত্মবিশ্বাসের সাথে বুঝে নিন।',
+  'Understand Your Organization’s Finances Clearly.': 'আপনার প্রতিষ্ঠানের আর্থিক অবস্থা আত্মবিশ্বাসের সাথে বুঝে নিন।',
   'Organize client and project financial records': 'ক্লায়েন্ট ও প্রজেক্টের আর্থিক রেকর্ড গুছিয়ে রাখা',
   'Track grants, donations, and program-related income': 'অনুদান, ডোনেশন ও প্রোগ্রাম থেকে আসা আয়ের হিসাব রাখা',
   'Categorize operating costs and contractor payments': 'পরিচালন খরচ ও কন্ট্রাক্টরের পেমেন্ট খাত অনুযায়ী সাজানো',

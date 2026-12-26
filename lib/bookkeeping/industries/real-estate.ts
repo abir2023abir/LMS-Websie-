@@ -7,7 +7,7 @@ const content: IndustryContent = {
   summary: 'Understand your project costs, property income, commissions, contractor payments, and operating expenses with organized bookkeeping.',
   hero: {
     eyebrow: 'BOOKKEEPING FOR REAL ESTATE & CONSTRUCTION BUSINESSES',
-    title: 'Know Where Your Property or Construction Business Stands Financially.',
+    title: 'Know Where Your Property Business Really Stands.',
     description: 'Understand your project costs, property income, commissions, contractor payments, and operating expenses with organized bookkeeping.',
     bullets: [
       'Property income and expense tracking',
