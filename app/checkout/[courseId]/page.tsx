@@ -1,6 +1,7 @@
 import { notFound } from 'next/navigation';
 import { getCourseById } from '@/lib/db';
 import CheckoutPageClient from '@/components/checkout/CheckoutPageClient';
+import { coursesHiddenFromViewer } from '@/lib/course-visibility';
 import { getFallbackCourseData } from '@/lib/progress';
 import { featuredCourses } from '@/lib/data';
 import type { CourseSchema } from '@/types/course';
@@ -28,7 +29,8 @@ export default async function CheckoutPage(props: PageProps) {
     course = featuredCourses.some((c) => c.id === courseId) ? getFallbackCourseData(courseId) : null;
   }
 
-  if (!course) {
+  // A hidden course cannot be bought. Someone coming back from the payment page still sees the result.
+  if (!course || (!searchParams?.status && (await coursesHiddenFromViewer()).has(courseId))) {
     notFound();
   }
 

@@ -2,6 +2,7 @@ import fs from 'fs';
 import path from 'path';
 import crypto from 'crypto';
 import { dataPath } from '@/lib/data-dir';
+import { isHiddenTestCourse, testCourseIds } from '@/lib/test-courses';
 
 export type Role = 'Student' | 'Instructor' | 'Guardian' | 'ServiceCustomer';
 export const ROLES: Role[] = ['Student', 'Instructor', 'Guardian', 'ServiceCustomer'];
@@ -349,7 +350,7 @@ export async function attendanceFor(studentId: string) {
 export function defaultCourseSettings(courseId: string): CourseSettings {
   return {
     course_id: courseId,
-    visibility: 'published',
+    visibility: isHiddenTestCourse(courseId) ? 'hidden' : 'published',
     approval: 'none',
     discount: 0,
     mentor_email: '',
@@ -359,12 +360,19 @@ export function defaultCourseSettings(courseId: string): CourseSettings {
   };
 }
 
+const withTestCourseHidden = (row: CourseSettings): CourseSettings =>
+  isHiddenTestCourse(row.course_id, row.updated_at) ? { ...row, visibility: 'hidden' } : row;
+
+/** Every saved row, plus a "hidden" row for each test course nobody has published. */
 export async function listCourseSettings() {
-  return select('course_settings');
+  const rows = (await select('course_settings')).map(withTestCourseHidden);
+  const saved = new Set(rows.map((row) => row.course_id));
+  return [...rows, ...testCourseIds().filter((id) => !saved.has(id)).map(defaultCourseSettings)];
 }
 
 export async function courseSettings(courseId: string) {
-  return (await select('course_settings', { course_id: courseId }))[0] || defaultCourseSettings(courseId);
+  const row = (await select('course_settings', { course_id: courseId }))[0];
+  return row ? withTestCourseHidden(row) : defaultCourseSettings(courseId);
 }
 
 export async function saveCourseSettings(next: CourseSettings) {

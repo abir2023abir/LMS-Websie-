@@ -1,15 +1,16 @@
 import { NextResponse } from 'next/server';
+import { coursesHiddenFromViewer } from '@/lib/course-visibility';
 import { deleteCourse, getCourseById } from '@/lib/db';
 import { isAdminSession, requireAdmin, requireAdminWrite } from '@/lib/admin-guard';
 import { currentProfile } from '@/lib/user-session';
 
 export const dynamic = 'force-dynamic';
 
-// One course by ID, for client pages (the course list is already public at /api/courses).
+// One course by ID, for client pages. A hidden course reads as not found, except for staff and enrolled students.
 export async function GET(_request: Request, props: { params: Promise<{ id: string }> }) {
   const params = await props.params;
-  const course = await getCourseById(params.id);
-  if (!course) return NextResponse.json({ success: false, message: 'Course not found.' }, { status: 404 });
+  const [course, hidden] = await Promise.all([getCourseById(params.id), coursesHiddenFromViewer()]);
+  if (!course || hidden.has(params.id)) return NextResponse.json({ success: false, message: 'Course not found.' }, { status: 404 });
   return NextResponse.json({ success: true, course });
 }
 
