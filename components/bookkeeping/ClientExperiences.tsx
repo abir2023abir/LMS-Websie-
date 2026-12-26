@@ -2,8 +2,9 @@
 
 import { useEffect, useState } from 'react';
 import { Star } from 'lucide-react';
+import SampleBadge from '@/components/ui/SampleBadge';
 
-type Review = { id: string; name: string; role: string; text: string; rating: number | null };
+type Review = { id: string; name: string; role: string; text: string; rating: number | null; sample?: boolean };
 
 /**
  * Client layout, section 06: verified client reviews marked "Bookkeeping page" in
@@ -36,6 +37,7 @@ export default function ClientExperiences() {
         </h2>
         <p className="mx-auto mt-2 max-w-xl text-[13px] leading-relaxed text-slate-300 sm:text-sm">Our clients&apos; experiences help us understand and improve the quality of our bookkeeping support.</p>
         <figure aria-live="polite">
+          {review.sample && <SampleBadge className="mt-4" />}
           {review.rating && (
             <div className="mt-5 flex justify-center gap-0.5" aria-label={`${review.rating} out of 5 stars`}>
               {Array.from({ length: review.rating }).map((_, index) => <Star key={index} aria-hidden="true" className="h-4 w-4 fill-[#FACC15] text-[#FACC15]" />)}

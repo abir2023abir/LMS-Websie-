@@ -2,7 +2,8 @@ import Link from 'next/link';
 import { CalendarDays, Clock3 } from 'lucide-react';
 import FloatingNavbar from '@/components/english/FloatingNavbar';
 import EnglishFooter from '@/components/english/EnglishFooter';
-import BookkeepingHero from '@/components/bookkeeping/BookkeepingHero';
+import PageHero from '@/components/hero/PageHero';
+import LatestFromLms from '@/components/landing/LatestFromLms';
 import AccountingStandards from '@/components/bookkeeping/AccountingStandards';
 import GettingStarted from '@/components/bookkeeping/GettingStarted';
 import WhoWeHelp from '@/components/bookkeeping/WhoWeHelp';
@@ -10,20 +11,22 @@ import PricingSelector from '@/components/bookkeeping/PricingSelector';
 import ClientExperiences from '@/components/bookkeeping/ClientExperiences';
 import BusinessInsights from '@/components/bookkeeping/BusinessInsights';
 import { BOOKKEEPING_NAV } from '@/lib/bookkeeping/shared';
+import type { HeroContent } from '@/lib/hero-types';
 import type { BookkeepingContent } from '@/lib/bookkeeping-types';
 
 /** Bookkeeping page, in the order of the client's layout (sections 01–08). */
-export default function BookkeepingPageClient({ content }: { content: BookkeepingContent }) {
+export default function BookkeepingPageClient({ content, hero }: { content: BookkeepingContent; hero: HeroContent }) {
   return (
     <div className="min-h-screen bg-[#f5f7fa] text-[#111827]">
       <FloatingNavbar items={BOOKKEEPING_NAV} />
-      <BookkeepingHero />
+      <PageHero hero={hero} />
       <main>
-        <AccountingStandards />
+        <AccountingStandards standards={content.standards} />
         <GettingStarted />
         <WhoWeHelp />
         <PricingSelector content={content} />
         <ClientExperiences />
+        <LatestFromLms />
         <BusinessInsights />
       </main>
       {/* Section 08: the meeting calendar lives on the Contact page, so this box leads there. */}

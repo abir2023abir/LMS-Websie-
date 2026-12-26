@@ -1,47 +1,64 @@
 import Link from 'next/link';
-import { getHomepageBlogArticles } from '@/lib/cms-db';
+import FadeOnView from '@/components/ui/FadeOnView';
+import FadeRotator from '@/components/ui/FadeRotator';
+import SampleBadge from '@/components/ui/SampleBadge';
+import { getHomepageBlogArticles, type BlogArticle } from '@/lib/cms-db';
+import { withSampleArticles } from '@/lib/sample-content';
 
-// "Latest from LMS": the two newest articles written in Admin → Landing Page CMS → Blog.
+/** The newest articles are kept in the section; older ones make room for them. */
+const MOST = 20;
+/** Two full rows on a wide screen, so the fade can be seen during review. */
+const FILL_TO = 10;
+
+const cardClass = 'group relative flex h-full flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-[0_16px_36px_-24px_rgba(17,24,39,0.35)]';
+
+function Card({ article }: { article: BlogArticle }) {
+  const body = (
+    <>
+      <div className="relative flex aspect-[16/10] items-center justify-center overflow-hidden bg-[#111827] px-2 text-center">
+        {article.coverImage ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={article.coverImage} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" />
+        ) : (
+          <span className="font-display text-sm font-extrabold leading-snug text-[#FACC15]">{article.category || article.title}</span>
+        )}
+        {!article.slug && <SampleBadge className="absolute left-2 top-2" />}
+      </div>
+      <div className="flex flex-1 flex-col gap-1 border-t border-slate-200 p-2.5 sm:p-3.5">
+        {article.category && <p className="text-[10px] font-bold uppercase tracking-wide text-[#A16207]">{article.category}</p>}
+        <h3 className="line-clamp-3 font-display text-[13px] font-extrabold leading-snug group-hover:text-[#A16207] sm:text-sm">{article.title}</h3>
+        <p className="line-clamp-2 text-xs leading-relaxed text-slate-600 sm:line-clamp-3">{article.excerpt}</p>
+      </div>
+    </>
+  );
+  // A sample article has no page of its own.
+  if (!article.slug) return <article className={cardClass}>{body}</article>;
+  return <Link href={`/latest/${article.slug}`} className={`${cardClass} transition hover:-translate-y-1 hover:border-[#FACC15]`}>{body}</Link>;
+}
+
+/**
+ * "Latest from LMS" on the home and bookkeeping pages: articles written in Admin → Blog.
+ * Two a row on phones, four on computers and five on wide screens; the groups fade by themselves.
+ */
 export default async function LatestFromLms() {
-  const articles = (await getHomepageBlogArticles())
+  const newest = (await getHomepageBlogArticles())
     .sort((a, b) => String(b.publishedAt || '').localeCompare(String(a.publishedAt || '')))
-    .slice(0, 2);
+    .slice(0, MOST);
+  const articles = await withSampleArticles(newest, FILL_TO);
   return (
-    <section id="latest" className="bg-white py-10 text-[#111827] sm:py-24">
-      <div className="mx-auto max-w-6xl space-y-5 px-4 sm:space-y-10 sm:px-6 lg:px-8">
-        <div className="space-y-3">
+    <section id="latest" className="bg-white py-10 text-[#111827] sm:py-20">
+      <FadeOnView className="mx-auto max-w-7xl space-y-5 px-4 sm:space-y-9 sm:px-6 lg:px-8">
+        <div className="space-y-2 sm:space-y-3">
           <h2 className="font-display text-2xl font-extrabold tracking-tight sm:text-4xl">Latest from LMS</h2>
           <p className="max-w-2xl text-sm text-slate-600 sm:text-base">AI, technology, career ও learning বিষয়ে নিয়মিত নতুন content!</p>
         </div>
-
-        {articles.length === 0 ? (
-          <div className="rounded-3xl border border-dashed border-slate-300 bg-slate-50 px-4 py-6 text-center sm:px-6 sm:py-12">
-            <p className="font-display text-lg font-extrabold text-[#111827]">New updates are on the way</p>
-            <p className="mx-auto mt-2 max-w-xl text-sm leading-relaxed text-slate-600">Articles about AI, technology, careers, and learning will appear here when published.</p>
-          </div>
-        ) : <div className="grid grid-cols-2 gap-2.5 md:gap-6">
-          {articles.map((article) => (
-            <Link
-              key={article.slug}
-              href={`/latest/${article.slug}`}
-              className="group flex h-full flex-col overflow-hidden rounded-2xl sm:rounded-3xl border border-slate-200 bg-white shadow-[0_16px_36px_-24px_rgba(17,24,39,0.35)] transition hover:-translate-y-1 hover:border-[#FACC15] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#FACC15]"
-            >
-              <div className="relative flex aspect-[16/9] items-center justify-center overflow-hidden bg-[#111827] px-2 text-center sm:px-6">
-                {article.coverImage ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={article.coverImage} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" />
-                ) : (
-                  <span className="font-display text-sm font-extrabold leading-snug text-[#FACC15] sm:text-2xl">{article.category || article.title}</span>
-                )}
-              </div>
-              <div className="flex flex-1 flex-col gap-1 border-t border-slate-200 p-2.5 sm:gap-2 sm:p-6">
-                <h3 className="font-display text-[13px] font-extrabold leading-snug group-hover:text-[#A16207] max-md:line-clamp-3 sm:text-lg">{article.title}</h3>
-                <p className="line-clamp-3 text-xs leading-relaxed text-slate-600 max-md:line-clamp-2 sm:text-sm">{article.excerpt}</p>
-              </div>
-            </Link>
-          ))}
-        </div>}
-      </div>
+        <FadeRotator
+          label="Latest from LMS"
+          perView={{ base: 4, lg: 4, xl: 5 }}
+          className="grid grid-cols-2 gap-2.5 sm:gap-4 lg:grid-cols-4 xl:grid-cols-5"
+          items={articles.map((article, index) => ({ key: article.id || article.slug || String(index), node: <Card article={article} /> }))}
+        />
+      </FadeOnView>
     </section>
   );
 }

@@ -5,7 +5,7 @@ const bn: Record<string, string> = {
 
   // Hero
   'BOOKKEEPING FOR E-COMMERCE & ONLINE BUSINESSES': 'ই-কমার্স ও অনলাইন ব্যবসার জন্য বুককিপিং',
-  'Know Where Your Online Business Stands Financially.': 'আর্থিকভাবে আপনার অনলাইন ব্যবসা কোথায় দাঁড়িয়ে আছে, তা জানুন।',
+  'Know Where Your Online Business Really Stands.': 'আর্থিকভাবে আপনার অনলাইন ব্যবসা কোথায় দাঁড়িয়ে আছে, তা জানুন।',
   'Online sales and revenue tracking': 'অনলাইন বিক্রি ও আয়ের হিসাব রাখা',
   'Inventory and product cost organization': 'স্টক ও পণ্যের খরচ গুছিয়ে রাখা',
   'Marketplace fee and commission tracking': 'মার্কেটপ্লেস ফি ও কমিশনের হিসাব রাখা',

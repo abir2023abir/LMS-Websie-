@@ -1,6 +1,8 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { ArrowRight, BookOpen, Briefcase, GraduationCap } from 'lucide-react';
+import PageHero from '@/components/hero/PageHero';
+import { getHero } from '@/lib/heroes';
 import FloatingNavbar from '@/components/english/FloatingNavbar';
 import EnglishFooter from '@/components/english/EnglishFooter';
 
@@ -8,6 +10,8 @@ export const metadata: Metadata = {
   title: 'About Us — Career Bridge.Studio',
   description: 'Career Bridge.Studio offers practical courses in accounting, business finance, and digital skills, plus bookkeeping services for businesses.',
 };
+
+export const dynamic = 'force-dynamic';
 
 const points = [
   {
@@ -33,22 +37,12 @@ const figures = [
   { value: '15 min', label: 'Consultation with our team' },
 ];
 
-export default function AboutPage() {
+export default async function AboutPage() {
   return (
     <div className="min-h-screen bg-white text-[#111827] selection:bg-[#FACC15] selection:text-[#111827]">
       <FloatingNavbar />
 
-      <section className="bg-gradient-to-b from-[#FACC15] to-[#EAB308] pt-28 lg:pt-32 pb-6 sm:pb-12">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-          <p className="text-xs font-bold uppercase tracking-wider">About us</p>
-          <h1 className="mt-2 font-display font-extrabold text-[1.75rem] leading-tight sm:text-5xl tracking-tight max-w-3xl">
-            Practical skills for your next career step.
-          </h1>
-          <p className="mt-3 max-w-xl text-[13px] sm:text-base font-medium text-[#111827]/80">
-            Career Bridge.Studio helps learners build job-ready skills in accounting, business finance, and digital work — and helps businesses keep their books in order.
-          </p>
-        </div>
-      </section>
+      <PageHero hero={await getHero('about')} />
 
       <section className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-5 sm:py-14 sm:space-y-12">
         <div className="grid grid-cols-3 gap-2 sm:gap-4">

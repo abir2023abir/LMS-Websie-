@@ -5,7 +5,7 @@ const bn: Record<string, string> = {
 
   // Hero
   'BOOKKEEPING FOR SALONS, BARBERSHOPS & BEAUTY STUDIOS': 'সেলুন, বার্বারশপ ও বিউটি স্টুডিওর জন্য বুককিপিং',
-  'Know How Your Salon Is Really Performing Financially.': 'জানুন আর্থিকভাবে আপনার সেলুন আসলে কেমন করছে।',
+  'Know How Your Salon Really Performs Financially.': 'জানুন আর্থিকভাবে আপনার সেলুন আসলে কেমন করছে।',
   'A dedicated bookkeeping contact': 'বুককিপিংয়ের জন্য একজন নির্দিষ্ট যোগাযোগের ব্যক্তি',
   'Organized sales, expenses, and payment records': 'বিক্রি, খরচ ও পেমেন্টের গোছানো রেকর্ড',
   'Clearer monthly financial reports': 'আরও পরিষ্কার মাসিক আর্থিক রিপোর্ট',

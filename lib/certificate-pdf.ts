@@ -37,10 +37,10 @@ export async function buildCertificatePdf(input: CertificatePdfInput) {
   page.drawRectangle({ x: 22, y: 22, width: width - 44, height: height - 44, borderColor: ink, borderWidth: 2.5 });
   page.drawRectangle({ x: 32, y: 32, width: width - 64, height: height - 64, borderColor: gold, borderWidth: 1.5 });
 
-  const logoPath = path.join(process.cwd(), 'public', 'images', 'Career Bridge Studio Logo.png');
+  const logoPath = path.join(process.cwd(), 'public', 'images', 'logo.png');
   if (fs.existsSync(logoPath)) {
     const logo = await pdf.embedPng(fs.readFileSync(logoPath));
-    const logoWidth = 150;
+    const logoWidth = 190;
     const logoHeight = (logo.height / logo.width) * logoWidth;
     page.drawImage(logo, { x: (width - logoWidth) / 2, y: height - 36 - logoHeight, width: logoWidth, height: logoHeight });
   } else {

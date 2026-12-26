@@ -120,6 +120,8 @@ export type EditableAssessment = {
 };
 
 export type BookkeepingContent = {
+  /** Section 02 of the page: the pills and the line under them. */
+  standards: { items: string[]; note: string };
   selectorHint: string;
   tabs: string[];
   services: BookkeepingService[];
@@ -155,6 +157,11 @@ function starterService(input: Pick<BookkeepingService, 'id' | 'name' | 'code' |
 }
 
 export const defaultBookkeepingContent: BookkeepingContent = {
+  // Client document, "02. Accounting Standards & Professional Guidance".
+  standards: {
+    items: ['GAAP-Aligned Bookkeeping', 'IFRS-Based Reporting', 'Accrual & Cash Basis', 'HMRC', 'IRS', 'Form 1099 & W-2 Compliance', 'UK VAT & Making Tax Digital (MTD)'],
+    note: 'We follow applicable accounting standards to maintain organized financial records and prepare accurate financial reports.',
+  },
   selectorHint: 'Pick the service you need to explore our services.',
   tabs: TABS,
   services: [
@@ -265,6 +272,7 @@ export function normalizeBookkeepingContent(value: unknown): BookkeepingContent 
   const taken = new Set<string>();
   const hourly = record(saved.hourly);
   const consultations = record(saved.consultationDefaults);
+  const standards = record(saved.standards);
   const plans = Array.isArray(saved.plans)
     ? saved.plans.slice(0, 12).map((item, index) => {
         const plan = record(item);
@@ -285,6 +293,7 @@ export function normalizeBookkeepingContent(value: unknown): BookkeepingContent 
     : defaults.plans;
 
   return {
+    standards: { items: [...new Set(list(standards.items, defaults.standards.items).map((item) => item.slice(0, 80)))], note: text(standards.note, defaults.standards.note, 300).trim() },
     selectorHint: text(saved.selectorHint, defaults.selectorHint, 200),
     tabs: list(saved.tabs, defaults.tabs),
     services: Array.isArray(saved.services) ? saved.services.slice(0, 60).map((item, index) => normalizeService(item, index, taken)) : defaults.services,

@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { ChevronsRight, Star, ArrowLeft, ArrowRight, Quote } from 'lucide-react';
 import { motion } from 'framer-motion';
+import SampleBadge from '@/components/ui/SampleBadge';
 
 type LearnerReview = {
   id: string;
@@ -11,6 +12,7 @@ type LearnerReview = {
   role: string;
   text: string;
   rating: number | null;
+  sample?: boolean;
 };
 
 // "Md. Arif" -> "MA": first letters of the first two words.
@@ -27,7 +29,7 @@ export default function Testimonials({ page = 'home' }: { page?: 'home' | 'conta
       .then((data) => {
         if (active) setReviews(Array.isArray(data.reviews) ? data.reviews.filter((review: LearnerReview) => {
           const previewText = `${review.name} ${review.role} ${review.title} ${review.text}`;
-          return !/\[sample\]|layout preview sample|sample learner/i.test(previewText);
+          return review.sample || !/\[sample\]|layout preview sample|sample learner/i.test(previewText);
         }) : []);
       })
       .catch(() => {
@@ -75,7 +77,7 @@ export default function Testimonials({ page = 'home' }: { page?: 'home' | 'conta
               transition={{ duration: 0.35, delay: index * 0.08 }}
               className="relative flex flex-col justify-between rounded-2xl border border-white/10 bg-slate-800/80 p-4 shadow-lg shadow-black/10 sm:min-h-64 sm:rounded-3xl sm:p-8"
             >
-              <Quote aria-hidden="true" className="absolute right-6 top-6 h-10 w-10 text-[#FACC15]/25" />
+              {review.sample ? <SampleBadge className="absolute right-4 top-4" /> : <Quote aria-hidden="true" className="absolute right-6 top-6 h-10 w-10 text-[#FACC15]/25" />}
               <div className="space-y-2 pr-10 sm:space-y-4">
                 {review.rating && (
                   <div className="flex items-center gap-0.5" aria-label={`${review.rating} out of 5 stars`}>
@@ -133,9 +135,11 @@ export default function Testimonials({ page = 'home' }: { page?: 'home' | 'conta
           </div>
         )}
 
-        <p className="pt-1 text-center text-xs italic text-slate-400">
-          Only genuine, verified reviews with permission to publish are shown.
-        </p>
+        {!reviews[0].sample && (
+          <p className="pt-1 text-center text-xs italic text-slate-400">
+            Only genuine, verified reviews with permission to publish are shown.
+          </p>
+        )}
       </div>
     </section>
   );

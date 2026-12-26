@@ -7,7 +7,7 @@ const content: IndustryContent = {
   summary: 'Keep your client revenue, project costs, contractor payments, grants, donations, and operating expenses organized with industry-aware bookkeeping support.',
   hero: {
     eyebrow: 'BOOKKEEPING FOR CREATIVE & SOCIAL IMPACT ORGANIZATIONS',
-    title: 'Understand Your Organization’s Financial Position With Confidence.',
+    title: 'Understand Your Organization’s Finances Clearly.',
     description: 'Keep your client revenue, project costs, contractor payments, grants, donations, and operating expenses organized with industry-aware bookkeeping support.',
     bullets: [
       'Organize client and project financial records',

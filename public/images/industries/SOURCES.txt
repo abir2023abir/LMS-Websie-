@@ -1,0 +1,11 @@
+From the client's Drive folder "Service" (cut to size): coffee-shops-1.jpg, coffee-shops-2.jpg, coffee-shops-3.jpg, coffee-shops-hero.jpg, creative-agencies-1.jpg, creative-agencies-2.jpg, creative-agencies-3.jpg, creative-agencies-hero.jpg, dry-cleaners-1.jpg, dry-cleaners-2.jpg, dry-cleaners-3.jpg, dry-cleaners-hero.jpg, ecommerce-1.jpg, ecommerce-2.jpg, ecommerce-3.jpg, ecommerce-hero.jpg, healthcare-1.jpg, healthcare-2.jpg, healthcare-hero.jpg, law-firms-1.jpg, law-firms-2.jpg, law-firms-3.jpg, law-firms-hero.jpg, other-industries-2.jpg, other-industries-3.jpg, plumbers-1.jpg, plumbers-2.jpg, plumbers-3.jpg, plumbers-hero.jpg, real-estate-1.jpg, real-estate-2.jpg, real-estate-3.jpg, real-estate-hero.jpg, salons-1.jpg, salons-2.jpg, salons-3.jpg, salons-hero.jpg, spas-1.jpg, spas-2.jpg, spas-3.jpg, spas-hero.jpg.
+
+Free photos from Unsplash (Unsplash License: free to use, no attribution required). File <- Unsplash photo id.
+healthcare-3.jpg <- unsplash photo-1538108149393-fbbd81895907
+restaurants-2.jpg <- unsplash photo-1495474472287-4d71bcdd2085
+restaurants-1.jpg <- unsplash photo-1414235077428-338989a2e8c0
+restaurants-3.jpg <- unsplash photo-1526367790999-0150786686a2
+restaurants-hero.jpg <- unsplash photo-1517248135467-4c7edcad34c4
+other-industries-1.jpg <- unsplash photo-1472851294608-062f824d29cc
+other-industries-hero.jpg <- unsplash photo-1521737604893-d14cc237f11d
+assessment.jpg <- unsplash photo-1454165804606-c3d57bc86b40

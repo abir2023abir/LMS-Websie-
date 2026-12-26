@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
+import SampleBadge from '@/components/ui/SampleBadge';
 import { ArrowRight, CalendarDays, ChevronsRight, Clock, MonitorPlay, Timer } from 'lucide-react';
 
 type LiveProgramme = {
@@ -16,6 +17,7 @@ type LiveProgramme = {
   registration_url?: string | null;
   image_url?: string;
   venue?: string;
+  sample?: boolean;
 };
 
 /**
@@ -108,6 +110,7 @@ export default function LiveProgrammes({ hideWhenEmpty = false }: { hideWhenEmpt
                         <span className="mt-1 text-center text-[9px] font-bold uppercase tracking-[0.08em] text-white md:mt-2 md:text-sm md:tracking-[0.2em]">{date.toLocaleDateString('en-BD', { month: 'long', year: 'numeric', timeZone: 'Asia/Dhaka' })}</span>
                       </div>
                     )}
+                    {programme.sample && <SampleBadge className="absolute bottom-2 left-2 z-10" />}
                     <div className="absolute inset-x-1.5 top-1.5 flex items-start justify-between gap-1 md:inset-x-3 md:top-3 md:gap-2">
                       <span className="rounded-full bg-[#FACC15] px-1.5 py-0.5 text-[8px] font-extrabold uppercase tracking-wide text-[#111827] shadow md:px-3 md:py-1 md:text-[11px]">{programme.format || 'Live Online'}</span>
                       <span className="rounded-full border border-white/20 bg-[#111827]/90 px-1.5 py-0.5 text-[8px] font-extrabold text-[#FACC15] shadow md:px-3 md:py-1 md:text-[11px]">Upcoming</span>

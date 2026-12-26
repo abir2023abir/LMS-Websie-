@@ -7,7 +7,7 @@ const content: IndustryContent = {
   summary: 'Understand your project costs, property income, commissions, contractor payments, and operating expenses with organized bookkeeping.',
   hero: {
     eyebrow: 'BOOKKEEPING FOR REAL ESTATE & CONSTRUCTION BUSINESSES',
-    title: 'Know Where Your Property or Construction Business Stands Financially.',
+    title: 'Know Where Your Property Business Really Stands.',
     description: 'Understand your project costs, property income, commissions, contractor payments, and operating expenses with organized bookkeeping.',
     bullets: [
       'Property income and expense tracking',
@@ -31,7 +31,7 @@ const content: IndustryContent = {
     profiles: [
       {
         title: 'Real Estate Agents & Property Professionals',
-        imageNote: 'Real estate agent discussing a property transaction with clients.',
+        imageNote: 'Property professional reviewing building plans at a site.',
         summary: 'Built for agents, brokers, and real estate professionals managing property transactions, commissions, and recurring business costs.',
         points: ['Commission income and brokerage fee tracking', 'Closing and transaction expense records', 'Marketing and operating expenses'],
         bestFor: 'For professionals managing property sales and client transactions.',

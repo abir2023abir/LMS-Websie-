@@ -7,7 +7,7 @@ const content: IndustryContent = {
   summary: 'Understand your salon’s service revenue, retail sales, staff costs, commissions, and operating expenses with organized bookkeeping support.',
   hero: {
     eyebrow: 'BOOKKEEPING FOR SALONS, BARBERSHOPS & BEAUTY STUDIOS',
-    title: 'Know How Your Salon Is Really Performing Financially.',
+    title: 'Know How Your Salon Really Performs Financially.',
     description: 'Understand your salon’s service revenue, retail sales, staff costs, commissions, and operating expenses with organized bookkeeping support.',
     bullets: [
       'A dedicated bookkeeping contact',

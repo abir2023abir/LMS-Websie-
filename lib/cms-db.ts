@@ -1,4 +1,5 @@
 import { kvGet, kvSet, withLock } from '@/lib/kv-store';
+import { pictureAddress } from '@/lib/media-store';
 
 // CMS content is kept with kv-store (Supabase app_kv on Vercel, a local file in development).
 const localId = (prefix: string) => `${prefix}-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
@@ -47,45 +48,6 @@ async function localDelete<T extends { id?: string }>(name: string, defaults: T[
   });
 }
 
-// ==================== HERO SECTION ====================
-
-export type HeroContent = {
-  id?: string;
-  headline: string;
-  description: string;
-  cta1Text: string;
-  cta1Link: string;
-  cta2Text: string;
-  cta2Link: string;
-  imageUrl: string;
-  badgeText: string;
-  updatedAt?: any;
-};
-
-export async function getHeroContent(): Promise<HeroContent | null> {
-  const saved = await kvGet<HeroContent | null>('cms-hero', null);
-  if (saved) return saved;
-  return {
-    headline: 'Build Your Skills. Bridge the Gap to Your Future.',
-    description: 'Learn practical skills, follow structured lessons, and turn your knowledge into real-world progress. Career Bridge.Studio brings courses, assessments, and learning progress together in one place.',
-    cta1Text: 'Explore Courses',
-    cta1Link: '#courses',
-    cta2Text: 'Bookkeeping',
-    cta2Link: '/bookkeeping',
-    imageUrl: '/images/student.png',
-    badgeText: 'Start Learning',
-  };
-}
-
-export async function saveHeroContent(data: Omit<HeroContent, 'id' | 'updatedAt'>): Promise<string> {
-  const imageUrl = String(data.imageUrl || '').trim();
-  const picture = imageUrl.startsWith('data:image/')
-    ? (imageUrl.length <= 450000 ? imageUrl : '/images/student.png')
-    : (imageUrl.startsWith('/') || imageUrl.startsWith('https://') ? imageUrl : '/images/student.png');
-  await kvSet('cms-hero', { ...data, imageUrl: picture, cta2Link: '/bookkeeping', updatedAt: new Date().toISOString() });
-  return 'local-hero';
-}
-
 // ==================== ABOUT SECTION ====================
 
 export type AboutContent = {
@@ -129,8 +91,10 @@ export type SuccessStory = {
   headline: string;
   description: string;
   caption: string;
-  /** YouTube link of the story video; the card shows the headline when it is empty. */
+  /** YouTube link, or a link to an MP4/WebM file; the card shows its picture or headline when it is empty. */
   videoUrl?: string;
+  /** Cover of the video. Empty uses the YouTube cover. */
+  imageUrl?: string;
   /** Where the card is shown: the home page ("Success Stories") or the bookkeeping page ("Business Insights"). Empty means home. */
   page?: 'home' | 'bookkeeping';
   order: number;
@@ -142,11 +106,11 @@ export async function getSuccessStories(): Promise<SuccessStory[]> {
 }
 
 export async function createSuccessStory(data: Omit<SuccessStory, 'id' | 'updatedAt'>): Promise<string> {
-  return localCreate<SuccessStory>('success-stories', [], data);
+  return localCreate<SuccessStory>('success-stories', [], { ...data, imageUrl: await pictureAddress(data.imageUrl) });
 }
 
 export async function updateSuccessStory(id: string, data: Partial<Omit<SuccessStory, 'id' | 'updatedAt'>>): Promise<boolean> {
-  return localUpdate<SuccessStory>('success-stories', [], id, data);
+  return localUpdate<SuccessStory>('success-stories', [], id, 'imageUrl' in data ? { ...data, imageUrl: await pictureAddress(data.imageUrl) } : data);
 }
 
 export async function deleteSuccessStory(id: string): Promise<boolean> {
@@ -254,11 +218,11 @@ export async function getHomepageBlogArticles(): Promise<BlogArticle[]> {
 }
 
 export async function createBlogArticle(data: Omit<BlogArticle, 'id' | 'updatedAt'>): Promise<string> {
-  return localCreate<BlogArticle>('blog', [], data);
+  return localCreate<BlogArticle>('blog', [], { ...data, coverImage: await pictureAddress(data.coverImage) });
 }
 
 export async function updateBlogArticle(id: string, data: Partial<Omit<BlogArticle, 'id' | 'updatedAt'>>): Promise<boolean> {
-  return localUpdate<BlogArticle>('blog', [], id, data);
+  return localUpdate<BlogArticle>('blog', [], id, 'coverImage' in data ? { ...data, coverImage: await pictureAddress(data.coverImage) } : data);
 }
 
 export async function deleteBlogArticle(id: string): Promise<boolean> {

@@ -6,7 +6,7 @@ const content: IndustryContent = {
   name: 'Other Industries',
   summary: 'Keep your business income, expenses, customer payments, supplier bills, payroll records, and operating costs organized with flexible bookkeeping support.',
   hero: {
-    title: 'Understand Your Business’s Financial Position With Confidence.',
+    title: 'Understand Your Business Finances With Confidence.',
     description: 'Keep your business income, expenses, customer payments, supplier bills, payroll records, and operating costs organized with flexible bookkeeping support.',
     bullets: [
       'Organize income and expense records',
@@ -31,14 +31,14 @@ const content: IndustryContent = {
       },
       {
         title: 'Service-Based Businesses',
-        imageNote: 'A service provider reviewing client payments and invoices.',
+        imageNote: 'A trainer working with a client at a gym.',
         summary: 'Businesses providing client services, repairs, maintenance, consulting, or professional support.',
         points: ['Client payments and invoices', 'Project and service costs', 'Contractor and staff expenses'],
         bestFor: 'For organizations delivering ongoing services and managing client financial activity.',
       },
       {
         title: 'Independent & Growing Businesses',
-        imageNote: 'A freelancer or entrepreneur reviewing income sources and operating costs.',
+        imageNote: 'A growing business loading orders at a warehouse.',
         summary: 'Freelancers, entrepreneurs, startups, and organizations managing different income sources and operating costs.',
         points: ['Multiple revenue sources', 'Business and operating costs', 'Growth-related spending'],
         bestFor: 'For new and established businesses needing flexible financial recordkeeping.',

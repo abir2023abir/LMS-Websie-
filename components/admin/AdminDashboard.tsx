@@ -194,7 +194,7 @@ export default function AdminDashboard({
         <div className="border-b border-white/10 bg-gradient-to-br from-[#172033] to-[#0c1222] px-5 py-5">
           <div className="flex items-start justify-between gap-3">
             <div>
-              <BrandLogo className="h-12 w-auto" />
+              <BrandLogo onDark className="h-12 w-auto" />
               <p className="mt-3 font-display text-sm font-extrabold tracking-tight text-white">{variant === 'instructor' ? 'Instructor' : 'Super Admin'}</p>
               <p className="text-[11px] font-medium text-slate-400">{variant === 'instructor' ? 'Your teaching tools' : 'Studio control room'}</p>
             </div>
