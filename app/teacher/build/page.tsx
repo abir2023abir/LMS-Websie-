@@ -15,6 +15,7 @@ const CourseAnalytics = dynamic(() => import('@/components/admin/CourseAnalytics
 import DashboardCalendar from '@/components/dashboard/DashboardCalendar';
 import InboxButton from '@/components/inbox/InboxButton';
 import AdminMessages from '@/components/admin/AdminMessages';
+import { shrinkImage } from '@/lib/course-edits-client';
 import { takaFromUsd, usdToBdt, USD_TO_BDT } from '@/lib/utils';
 import type { CourseSchema, ModuleSchema, LessonSchema } from '@/types/course';
 import {
@@ -107,13 +108,17 @@ export default function TeacherPanelPage() {
     fetchCourses();
   }, []);
 
-  // Handle Thumbnail File Upload Mock Preview
-  const handleThumbnailChange = (e: ChangeEvent<HTMLInputElement>) => {
+  const handleThumbnailChange = async (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (file) {
-      const objectUrl = URL.createObjectURL(file);
-      setThumbnailPreview(objectUrl);
-      setThumbnailUrl(objectUrl);
+    if (!file) return;
+    try {
+      // The picture itself is saved with the course (a link to a file on this computer would not work for anyone else).
+      const picture = await shrinkImage(file);
+      setThumbnailPreview(picture);
+      setThumbnailUrl(picture);
+      setFormError('');
+    } catch (err) {
+      setFormError(err instanceof Error ? err.message : 'This picture could not be used.');
     }
   };
 
@@ -584,7 +589,7 @@ export default function TeacherPanelPage() {
                       </label>
                       <input
                         type="url"
-                        value={thumbnailUrl}
+                        value={thumbnailUrl.startsWith('data:') ? '' : thumbnailUrl}
                         onChange={(e) => {
                           setThumbnailUrl(e.target.value);
                           setThumbnailPreview(e.target.value);

@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
-import { getAllCourses, createCourse } from '@/lib/db';
+import { getAllCourses, createCourse, DEFAULT_COURSE_PICTURE } from '@/lib/db';
+import { pictureAddress } from '@/lib/media-store';
 import { requireAdminWrite } from '@/lib/admin-guard';
 import { staffDenied, staffIdentity } from '@/lib/user-session';
 import { COURSE_TYPES, type CourseSchema, type ModuleSchema } from '@/types/course';
@@ -87,6 +88,13 @@ export async function POST(request: Request) {
       );
     }
 
+    // An uploaded picture gets its own web address. Anything a visitor's browser could not open is refused.
+    const picture = typeof thumbnail === 'string' ? thumbnail.trim() : '';
+    const storedPicture = picture ? await pictureAddress(picture).catch(() => '') : DEFAULT_COURSE_PICTURE;
+    if (!storedPicture) {
+      return NextResponse.json({ success: false, error: 'The course picture must be an uploaded JPG, PNG or WebP, or an https link.' }, { status: 400 });
+    }
+
     // Calculate total lessons count from modules if provided
     let computedLessonCount = 0;
     if (Array.isArray(modules)) {
@@ -104,7 +112,7 @@ export async function POST(request: Request) {
       instructorName: instructorName && typeof instructorName === 'string' ? instructorName.trim().slice(0, 100) : 'Instructor',
       price: parsedPrice,
       ...(originalPrice && !isNaN(Number(originalPrice)) ? { originalPrice: Number(originalPrice) } : {}),
-      thumbnail: thumbnail && typeof thumbnail === 'string' ? thumbnail.trim() : 'https://images.unsplash.com/photo-1517694712202-14dd9538aa97?w=600&h=340&fit=crop',
+      thumbnail: storedPicture,
       category: category && typeof category === 'string' ? category.slice(0, 50) : 'Accounting',
       type: COURSE_TYPES.includes(type) ? type : 'Live',
       level: level && ['Beginner', 'Intermediate', 'Advanced'].includes(level) ? level : 'Beginner',

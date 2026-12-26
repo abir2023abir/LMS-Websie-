@@ -6,6 +6,9 @@ import { kvGet, kvSet } from '@/lib/kv-store';
 // Until a course is created or deleted, the built-in catalogue in lib/data is used.
 const COURSES_KEY = 'courses';
 
+/** Shown for a course without a picture of its own. */
+export const DEFAULT_COURSE_PICTURE = 'https://images.unsplash.com/photo-1522202176988-66273c2fd55f?w=600&h=340&fit=crop';
+
 const mapFallbackCourse = (c: (typeof featuredCourses)[number]): CourseSchema => ({
   id: c.id,
   title: c.title,
@@ -27,7 +30,9 @@ const mapFallbackCourse = (c: (typeof featuredCourses)[number]): CourseSchema =>
 const fallbackCourses = (): CourseSchema[] => featuredCourses.map(mapFallbackCourse);
 
 async function readCourses(): Promise<CourseSchema[]> {
-  return (await kvGet<CourseSchema[] | null>(COURSES_KEY, null)) ?? fallbackCourses();
+  const saved = await kvGet<CourseSchema[] | null>(COURSES_KEY, null);
+  // Older courses may hold a "blob:" address, which only ever worked in the browser that made it.
+  return saved?.map((course) => (/^(https:\/\/|\/(?!\/)|data:image\/)/.test(course.thumbnail || '') ? course : { ...course, thumbnail: DEFAULT_COURSE_PICTURE })) ?? fallbackCourses();
 }
 
 /**
